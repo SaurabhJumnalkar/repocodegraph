@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RepoCodeGraph Q&amp;A — Frequently Asked Questions</title>
+  <meta name="description" content="Answers to common questions about RepoCodeGraph: supported languages, deterministic blast radius, GitHub PR impact, GraphRAG BYOK privacy, and local MCP setup." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://repocodegraph.com/faq" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=17" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="RepoCodeGraph" />
+  <meta property="og:title" content="RepoCodeGraph Q&amp;A — Frequently Asked Questions" />
+  <meta property="og:description" content="Everything you need to know about RepoCodeGraph static analysis, blast radius, PR impact, MCP server, and grounded GraphRAG." />
+  <meta property="og:url" content="https://repocodegraph.com/faq" />
+  <meta property="og:image" content="https://repocodegraph.com/static/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="RepoCodeGraph Q&amp;A" />
+  <meta name="twitter:description" content="Frequently asked questions about RepoCodeGraph dependency graphs, blast radius, GraphRAG, and MCP." />
+  <meta name="twitter:image" content="https://repocodegraph.com/static/og-image.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Which programming languages does RepoCodeGraph support?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "RepoCodeGraph deterministically parses Python (via stdlib ast), JavaScript and TypeScript (.js, .jsx, .mjs, .cjs, .ts, .tsx via Tree-sitter), Java (.java via Tree-sitter), Go (.go via Tree-sitter), and Rust (.rs via Tree-sitter)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does the dependency graph or blast radius require an LLM or API key?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Indexing, the D3 dependency graph, edge source proofs, upstream blast radius, affected tests, shortest path tracing, PR impact, Health X-Ray, and SVG/PNG/Mermaid/Markdown exports are 100% deterministic static analysis with zero LLM calls."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does RepoCodeGraph keep BYOK API keys private in Ask GraphRAG?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "When using Bring Your Own Key (BYOK) in the browser, your API key is stored only in browser sessionStorage (cleared on tab close), sent per-request over HTTPS to /api/ask, and never persisted or logged on the server."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How can I run RepoCodeGraph on private or large local repositories?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Install the Python package via pip install repocodegraph and run repocodegraph serve . for the web UI or repocodegraph mcp . for the zero-dependency stdio MCP server. Indexes are stored in your OS user-cache directory using SQLite WAL mode with no Docker or Neo4j required."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does RepoCodeGraph fetch public GitHub repositories and PRs safely?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "RepoCodeGraph never shells out to git clone. It downloads archives strictly over HTTPS from allowlisted GitHub hosts, rejects symlinks and path-traversal entries, and enforces download size, extracted size, file-count, and parse-timeout caps."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What MCP tools are exposed to Claude Code, Cursor, and Gemini CLI?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "RepoCodeGraph exposes repo_overview, search_symbols, symbol_context, blast_radius, trace_path, health_xray, and (in local stdio mode) reindex_repo."
+        }
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Workspace", "item": "https://repocodegraph.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Q&A", "item": "https://repocodegraph.com/faq" }
+    ]
+  }
+  </script>
+  <script src="/static/theme-init.js?v=17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/pages.css?v=17" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="/" class="brand" aria-label="RepoCodeGraph workspace">
+        <svg class="brand-mark" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="5" cy="5.5" r="2.25" stroke="currentColor" stroke-width="1.6" />
+          <circle cx="15" cy="5.5" r="2.25" stroke="currentColor" stroke-width="1.6" />
+          <circle cx="10" cy="14.5" r="2.25" stroke="currentColor" stroke-width="1.6" />
+          <path d="M7.2 5.5H12.8M6.2 7.4L8.8 12.6M13.8 7.4L11.2 12.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        <span>RepoCodeGraph</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="/docs" class="nav-link">Docs</a>
+        <a href="/guides" class="nav-link">Guides</a>
+        <a href="/faq" class="nav-link" aria-current="page">Q&amp;A</a>
+        <a href="/" class="nav-cta">Open Graph App</a>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme" aria-pressed="false" title="Switch theme">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.35" />
+            <path d="M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.45 4.45M11.55 11.55L12.6 12.6M12.6 3.4L11.55 4.45M4.45 11.55L3.4 12.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.2 9.8A5.5 5.5 0 0 1 6.2 2.8A5.75 5.75 0 1 0 13.2 9.8Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Workspace</a>
+      <span aria-hidden="true">/</span>
+      <span>Q&amp;A</span>
+    </nav>
+
+    <span class="eyebrow">Q&amp;A</span>
+    <h1>Frequently Asked Questions</h1>
+    <p class="lead">
+      Quick answers about how RepoCodeGraph parses multi-language repositories, computes blast radius and PR impact, connects via MCP, and verifies GraphRAG citations.
+    </p>
+
+    <div class="faq-list">
+      <details class="faq-item" open>
+        <summary>Which programming languages does RepoCodeGraph support?</summary>
+        <div class="faq-answer">
+          <p>
+            RepoCodeGraph deterministically parses <strong>Python</strong> (stdlib <code>ast</code>), <strong>JavaScript &amp; TypeScript</strong> (<code>.js</code>, <code>.jsx</code>, <code>.mjs</code>, <code>.cjs</code>, <code>.ts</code>, <code>.tsx</code> via Tree-sitter with <code>tsconfig.json</code>/<code>jsconfig.json</code> path aliases), <strong>Java</strong> (Tree-sitter with overloaded signatures and heritage), <strong>Go</strong> (Tree-sitter with <code>go.mod</code> and receiver methods), and <strong>Rust</strong> (Tree-sitter with <code>Cargo.toml</code>, traits, and <code>impl</code> blocks).
+          </p>
+        </div>
+      </details>
+
+      <details class="faq-item" open>
+        <summary>Does the dependency graph or blast radius require an LLM or API key?</summary>
+        <div class="faq-answer">
+          <p>
+            No. Indexing, the interactive D3 canvas, click-an-edge <code>file:line</code> source proofs, upstream blast radius, affected tests, shortest path tracing (<code>A -&gt; B</code>), Health X-Ray, PR impact analysis, and PNG/SVG/Mermaid/Markdown exports are 100% deterministic static analysis with zero LLM calls.
+          </p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>How do I analyze a public GitHub repo or Pull Request quickly?</summary>
+        <div class="faq-answer">
+          <p>
+            Paste any public GitHub URL (<code>owner/repo</code>, <code>/tree/&lt;branch&gt;/&lt;subdir&gt;</code>, or <code>/pull/&lt;id&gt;</code>) into the command bar at the top of the workspace, or replace <code>github.com</code> with the RepoCodeGraph host in your browser URL.
+          </p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>How does RepoCodeGraph handle private or large repositories?</summary>
+        <div class="faq-answer">
+          <p>
+            Install the CLI locally with <code>pip install repocodegraph</code> (no Docker, Redis, or Neo4j needed) and run <code>repocodegraph serve /path/to/repo</code>. Local SQLite WAL indexes are stored in your OS user-cache directory (<code>~/.cache/repocodegraph</code> on Linux, <code>~/Library/Caches/repocodegraph</code> on macOS, <code>%LOCALAPPDATA%\repocodegraph</code> on Windows) so your repository stays untouched.
+          </p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>How does Ask GraphRAG prevent hallucinated code references?</summary>
+        <div class="faq-answer">
+          <p>
+            GraphRAG retrieves a bounded <em>k</em>-hop structural subgraph around relevant symbols and runs deterministic post-processing via <code>GraphVerificationSnapshot</code> to verify that every cited symbol ID and <code>file:line</code> exists in the indexed SQLite graph.
+          </p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Are BYOK API keys stored or logged on the server?</summary>
+        <div class="faq-answer">
+          <p>
+            No. In the browser UI, BYOK keys are stored only in <code>sessionStorage</code> (cleared when the tab closes), forwarded per-request over HTTPS to <code>/api/ask</code> with SSRF host validation, and never written to disk, SQLite, or logs. Locally, you can also run GraphRAG completely offline against <code>Ollama</code>.
+          </p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>How do I connect Claude Code, Cursor, or Gemini CLI via MCP?</summary>
+        <div class="faq-answer">
+          <p>
+            Run <code>repocodegraph mcp .</code> as a <code>stdio</code> MCP server. It exposes <code>repo_overview</code>, <code>search_symbols</code>, <code>symbol_context</code>, <code>blast_radius</code>, <code>trace_path</code>, <code>health_xray</code>, and local-only <code>reindex_repo</code>. See the <a href="/guides/mcp-server-setup">MCP Server Setup guide</a> for copyable JSON configs.
+          </p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Why do large repositories hide tests or switch to Architecture View automatically?</summary>
+        <div class="faq-answer">
+          <p>
+            To keep the D3 canvas fast and readable, Large-Graph Auto-Guard enables <em>Hide tests</em> above 250 nodes and <em>Architecture View</em> (files + imports/contains) above 350 nodes. Selecting any symbol still reveals its focused neighborhood via selective focus pinning.
+          </p>
+        </div>
+      </details>
+    </div>
+
+    <div class="cta-row">
+      <a href="/" class="btn-primary">Open Interactive Workspace</a>
+      <a href="/guides" class="btn-secondary">Browse Technical Guides</a>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>RepoCodeGraph — Deterministic multi-language codebase intelligence.</span>
+      <div class="footer-links">
+        <a href="/">App</a>
+        <a href="/guides">Guides</a>
+        <a href="/faq">Q&amp;A</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="/sitemap.xml">Sitemap</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/static/pages.js?v=17"></script>
+</body>
+</html>

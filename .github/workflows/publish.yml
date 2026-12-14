@@ -71,6 +71,20 @@ jobs:
               "index.html",
               "og-image.png",
               "favicon.svg",
+              "pages.css",
+              "pages.js",
+              "docs-index.html",
+              "docs-architecture.html",
+              "docs-cli-config.html",
+              "docs-mcp-reference.html",
+              "docs-deployment.html",
+              "docs-vs-codegraph.html",
+              "guides.html",
+              "guide-blast-radius.html",
+              "guide-mcp-server.html",
+              "guide-graphrag.html",
+              "guide-health-xray.html",
+              "faq.html",
           ]
           missing = [name for name in expected if not (static_dir / name).is_file()]
           if missing:

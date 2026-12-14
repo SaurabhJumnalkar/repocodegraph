@@ -6,8 +6,10 @@
   <title>RepoCodeGraph — Codebase Dependency Intelligence</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=17" />
   <meta name="theme-color" content="#0b1120" />
-  <meta name="description" content="Explore any Python, JavaScript, TypeScript, Java, Go, or Rust repository as an interactive dependency graph with deterministic blast radius, PR impact, and grounded GraphRAG." />
+  <meta name="robots" content="index, follow" />
+  <meta name="description" content="Explore Python, JS/TS, Java, Go, and Rust codebases as interactive dependency graphs with deterministic blast radius, PR impact, and grounded GraphRAG." />
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="RepoCodeGraph" />
   <meta property="og:url" content="https://repocodegraph.com/" />
   <link rel="canonical" href="https://repocodegraph.com/" />
   <meta property="og:title" content="RepoCodeGraph — Interactive Codebase Graph &amp; Grounded GraphRAG" />
@@ -19,6 +21,54 @@
   <meta name="twitter:title" content="RepoCodeGraph — Interactive Codebase Graph &amp; Grounded GraphRAG" />
   <meta name="twitter:description" content="Interactive multi-language dependency graph, deterministic blast radius, and grounded GraphRAG for GitHub repositories." />
   <meta name="twitter:image" content="https://repocodegraph.com/static/og-image.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "RepoCodeGraph",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux, macOS, Windows",
+    "url": "https://repocodegraph.com/",
+    "description": "Deterministic multi-language codebase dependency graph, blast radius, GitHub PR impact, Health X-Ray, grounded GraphRAG, and zero-dependency MCP server for Python, JS/TS, Java, Go, and Rust.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Which languages does RepoCodeGraph parse?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "RepoCodeGraph parses Python, JavaScript, TypeScript, Java, Go, and Rust deterministically using Python AST and Tree-sitter."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does the dependency graph or blast radius require an LLM?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. The dependency graph, edge source proofs, blast radius, affected tests, shortest path tracing, PR impact, and Health X-Ray are 100% deterministic static analysis with zero LLM calls."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How can I connect AI coding agents locally?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Install with pip install repocodegraph and run repocodegraph mcp . to expose deterministic graph tools over stdio to Claude Code, Cursor, or Gemini CLI."
+        }
+      }
+    ]
+  }
+  </script>
   <script src="/static/theme-init.js?v=17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -93,6 +143,10 @@
         <span id="status-edge-count">0</span>
         <span class="counts-sep">edges</span>
       </div>
+
+      <a href="/docs" class="ghost-btn topbar-doc-link" title="Documentation">Docs</a>
+      <a href="/guides" class="ghost-btn topbar-doc-link" title="Technical guides">Guides</a>
+      <a href="/faq" class="ghost-btn topbar-doc-link" title="Frequently asked questions">Q&amp;A</a>
 
       <div class="control-with-info">
         <div class="menu-anchor">
@@ -180,6 +234,7 @@
   </div>
 
   <main class="workspace">
+    <h1 class="sr-only">RepoCodeGraph — Interactive Codebase Dependency Graph, Blast Radius, and Grounded GraphRAG</h1>
     <!-- Left Sidebar: Filters & Folder-Grouped Symbol Tree -->
     <aside id="left-sidebar" class="sidebar-left" aria-label="Symbol explorer">
       <div class="sidebar-sticky">
@@ -721,6 +776,36 @@
                 Explain the blast radius of the most complex symbol
               </button>
             </div>
+
+            <details id="rag-qna-details" class="byok-drawer">
+              <summary class="byok-summary">
+                <span class="byok-summary-title">
+                  <span>Quick Q&amp;A</span>
+                </span>
+                <svg class="byok-chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </summary>
+              <div class="qna-list">
+                <div class="qna-item">
+                  <p class="qna-q">Which languages are supported?</p>
+                  <p class="qna-a">Python, JS/TS, Java, Go, and Rust—parsed deterministically via Python AST and Tree-sitter.</p>
+                </div>
+                <div class="qna-item">
+                  <p class="qna-q">Does the graph or blast radius need an LLM?</p>
+                  <p class="qna-a">No. Graph rendering, edge proofs, blast radius, PR impact, and Health X-Ray run at $0 LLM cost.</p>
+                </div>
+                <div class="qna-item">
+                  <p class="qna-q">Are BYOK keys stored on the server?</p>
+                  <p class="qna-a">No. Keys stay in browser <code>sessionStorage</code> only and clear when you close the tab.</p>
+                </div>
+                <div class="qna-footer">
+                  <a href="/docs" class="qna-more-link">Docs &rarr;</a>
+                  <a href="/guides" class="qna-more-link">Guides &rarr;</a>
+                  <a href="/faq" class="qna-more-link">Full Q&amp;A &rarr;</a>
+                </div>
+              </div>
+            </details>
           </div>
 
           <form id="rag-form" class="rag-composer">

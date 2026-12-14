@@ -12,12 +12,14 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
+from urllib.parse import urlsplit
+from xml.sax.saxutils import escape as xml_escape
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -64,6 +66,22 @@ from repocodegraph.rag import (
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 INDEX_HTML = STATIC_DIR / "index.html"
+DOCS_HTML = STATIC_DIR / "docs-index.html"
+GUIDES_HTML = STATIC_DIR / "guides.html"
+FAQ_HTML = STATIC_DIR / "faq.html"
+DOC_PAGES: dict[str, Path] = {
+    "architecture": STATIC_DIR / "docs-architecture.html",
+    "cli-and-configuration": STATIC_DIR / "docs-cli-config.html",
+    "mcp-reference": STATIC_DIR / "docs-mcp-reference.html",
+    "deployment": STATIC_DIR / "docs-deployment.html",
+    "repocodegraph-vs-codegraph": STATIC_DIR / "docs-vs-codegraph.html",
+}
+GUIDE_PAGES: dict[str, Path] = {
+    "blast-radius-analysis": STATIC_DIR / "guide-blast-radius.html",
+    "mcp-server-setup": STATIC_DIR / "guide-mcp-server.html",
+    "grounded-graphrag": STATIC_DIR / "guide-graphrag.html",
+    "codebase-health-xray": STATIC_DIR / "guide-health-xray.html",
+}
 FAVICON_SVG = STATIC_DIR / "favicon.svg"
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; "
@@ -77,7 +95,20 @@ CONTENT_SECURITY_POLICY = (
     "object-src 'none'"
 )
 RESERVED_URL_PREFIXES = frozenset(
-    {"api", "static", "docs", "redoc", "openapi.json", "favicon.ico", "mcp"}
+    {
+        "api",
+        "static",
+        "docs",
+        "redoc",
+        "openapi.json",
+        "favicon.ico",
+        "mcp",
+        "guides",
+        "faq",
+        "robots.txt",
+        "sitemap.xml",
+        "llms.txt",
+    }
 )
 MCP_MAX_BODY_BYTES = 64 * 1024
 MCP_DEMO_NOTICE = (
@@ -610,6 +641,8 @@ def create_app(
         title="RepoCodeGraph",
         description="Deterministic codebase dependency graph and intelligence API.",
         version="0.1.0",
+        docs_url="/api/docs",
+        redoc_url="/api/redoc",
     )
     application.state.settings = resolved_settings
     application.state.db_path = resolved_db
@@ -648,7 +681,20 @@ def create_app(
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    @application.get("/", include_in_schema=False)
+    def _canonical_base_url() -> str:
+        raw_domain = (resolved_settings.domain or "").strip().rstrip("/")
+        if not raw_domain or raw_domain in {"localhost", "127.0.0.1"}:
+            return "https://repocodegraph.com"
+        candidate = raw_domain if raw_domain.startswith(("https://", "http://")) else f"https://{raw_domain}"
+        parsed = urlsplit(candidate)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            return "https://repocodegraph.com"
+        host = (parsed.hostname or "").lower()
+        if not host or host in {"localhost", "127.0.0.1"}:
+            return "https://repocodegraph.com"
+        return f"{parsed.scheme}://{parsed.netloc}"
+
+    @application.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
     def serve_index() -> FileResponse:
         return FileResponse(
             INDEX_HTML,
@@ -656,7 +702,158 @@ def create_app(
             headers={"Cache-Control": "no-store"},
         )
 
-    @application.get("/favicon.ico", include_in_schema=False)
+    @application.api_route("/docs", methods=["GET", "HEAD"], include_in_schema=False)
+    def serve_docs_index() -> FileResponse:
+        return FileResponse(
+            DOCS_HTML,
+            media_type="text/html",
+            headers={"Cache-Control": "public, max-age=300"},
+        )
+
+    @application.api_route("/docs/{slug}", methods=["GET", "HEAD"], include_in_schema=False)
+    def serve_doc_page(slug: str) -> FileResponse:
+        page_path = DOC_PAGES.get(slug)
+        if page_path is None or not page_path.is_file():
+            raise HTTPException(status_code=404, detail="Documentation page not found")
+        return FileResponse(
+            page_path,
+            media_type="text/html",
+            headers={"Cache-Control": "public, max-age=300"},
+        )
+
+    @application.api_route("/guides", methods=["GET", "HEAD"], include_in_schema=False)
+    def serve_guides_index() -> FileResponse:
+        return FileResponse(
+            GUIDES_HTML,
+            media_type="text/html",
+            headers={"Cache-Control": "public, max-age=300"},
+        )
+
+    @application.api_route("/guides/{slug}", methods=["GET", "HEAD"], include_in_schema=False)
+    def serve_guide_page(slug: str) -> FileResponse:
+        page_path = GUIDE_PAGES.get(slug)
+        if page_path is None or not page_path.is_file():
+            raise HTTPException(status_code=404, detail="Guide not found")
+        return FileResponse(
+            page_path,
+            media_type="text/html",
+            headers={"Cache-Control": "public, max-age=300"},
+        )
+
+    @application.api_route("/faq", methods=["GET", "HEAD"], include_in_schema=False)
+    def serve_faq() -> FileResponse:
+        return FileResponse(
+            FAQ_HTML,
+            media_type="text/html",
+            headers={"Cache-Control": "public, max-age=300"},
+        )
+
+    @application.api_route("/robots.txt", methods=["GET", "HEAD"], include_in_schema=False)
+    def serve_robots_txt() -> PlainTextResponse:
+        base_url = _canonical_base_url()
+        body = "\n".join(
+            [
+                "User-agent: *",
+                "Allow: /",
+                "Allow: /docs",
+                "Allow: /docs/",
+                "Allow: /guides",
+                "Allow: /guides/",
+                "Allow: /faq",
+                "Allow: /llms.txt",
+                "Disallow: /api/",
+                "Disallow: /mcp",
+                f"Sitemap: {base_url}/sitemap.xml",
+                "",
+            ]
+        )
+        return PlainTextResponse(
+            body,
+            media_type="text/plain",
+            headers={"Cache-Control": "public, max-age=300"},
+        )
+
+    @application.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)
+    def serve_sitemap_xml() -> Response:
+        base_url = _canonical_base_url()
+        entries = [
+            (f"{base_url}/", "weekly", "1.0"),
+            (f"{base_url}/docs", "weekly", "0.9"),
+            *[
+                (f"{base_url}/docs/{slug}", "monthly", "0.85")
+                for slug in sorted(DOC_PAGES)
+            ],
+            (f"{base_url}/guides", "weekly", "0.9"),
+            *[
+                (f"{base_url}/guides/{slug}", "monthly", "0.8")
+                for slug in sorted(GUIDE_PAGES)
+            ],
+            (f"{base_url}/faq", "weekly", "0.9"),
+        ]
+        url_nodes = "\n".join(
+            (
+                "  <url>\n"
+                f"    <loc>{xml_escape(loc)}</loc>\n"
+                f"    <changefreq>{freq}</changefreq>\n"
+                f"    <priority>{prio}</priority>\n"
+                "  </url>"
+            )
+            for loc, freq, prio in entries
+        )
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            f"{url_nodes}\n"
+            "</urlset>\n"
+        )
+        return Response(
+            content=xml,
+            media_type="application/xml",
+            headers={"Cache-Control": "public, max-age=300"},
+        )
+
+    @application.api_route("/llms.txt", methods=["GET", "HEAD"], include_in_schema=False)
+    def serve_llms_txt() -> PlainTextResponse:
+        base_url = _canonical_base_url()
+        body = "\n".join(
+            [
+                "# RepoCodeGraph",
+                "",
+                (
+                    "> Deterministic multi-language codebase dependency graph, blast radius, "
+                    "Health X-Ray, grounded GraphRAG, and zero-dependency MCP server for "
+                    "Python, JS/TS, Java, Go, and Rust."
+                ),
+                "",
+                "## Core Pages",
+                f"- Interactive App: {base_url}/",
+                f"- Documentation Hub: {base_url}/docs",
+                f"- Architecture & Concurrency: {base_url}/docs/architecture",
+                f"- CLI & Configuration: {base_url}/docs/cli-and-configuration",
+                f"- MCP Reference: {base_url}/docs/mcp-reference",
+                f"- Deployment Guide: {base_url}/docs/deployment",
+                f"- RepoCodeGraph vs CodeGraph: {base_url}/docs/repocodegraph-vs-codegraph",
+                f"- Technical Guides: {base_url}/guides",
+                f"- Blast Radius & PR Impact Guide: {base_url}/guides/blast-radius-analysis",
+                f"- MCP Server Setup Guide: {base_url}/guides/mcp-server-setup",
+                f"- Codebase Health X-Ray Guide: {base_url}/guides/codebase-health-xray",
+                f"- Grounded GraphRAG Guide: {base_url}/guides/grounded-graphrag",
+                f"- Frequently Asked Questions (Q&A): {base_url}/faq",
+                "",
+                "## Local CLI & MCP",
+                "- Install: `pip install repocodegraph`",
+                "- Serve local UI: `repocodegraph serve .`",
+                "- Start stdio MCP server: `repocodegraph mcp .`",
+                "",
+            ]
+        )
+        return PlainTextResponse(
+            body,
+            media_type="text/plain",
+            headers={"Cache-Control": "public, max-age=300"},
+        )
+
+    @application.api_route("/favicon.ico", methods=["GET", "HEAD"], include_in_schema=False)
     def serve_favicon() -> FileResponse:
         return FileResponse(FAVICON_SVG, media_type="image/svg+xml")
 
@@ -1171,28 +1368,47 @@ def create_app(
         return FileResponse(
             INDEX_HTML,
             media_type="text/html",
-            headers={"Cache-Control": "no-store"},
+            headers={
+                "Cache-Control": "no-store",
+                "X-Robots-Tag": "noindex, follow",
+            },
         )
 
-    @application.get("/{owner}/{repo}/pull/{pr_number:int}", include_in_schema=False)
+    @application.api_route(
+        "/{owner}/{repo}/pull/{pr_number:int}",
+        methods=["GET", "HEAD"],
+        include_in_schema=False,
+    )
     def serve_url_swap_pr(owner: str, repo: str, pr_number: int) -> FileResponse:
         if pr_number < 1:
             raise HTTPException(status_code=404, detail="Not found")
         return _serve_url_swap_shell(owner, repo)
 
-    @application.get("/{owner}/{repo}/tree/{ref}/{subdir:path}", include_in_schema=False)
+    @application.api_route(
+        "/{owner}/{repo}/tree/{ref}/{subdir:path}",
+        methods=["GET", "HEAD"],
+        include_in_schema=False,
+    )
     def serve_url_swap_tree_subdir(owner: str, repo: str, ref: str, subdir: str) -> FileResponse:
         if not ref.strip():
             raise HTTPException(status_code=404, detail="Not found")
         return _serve_url_swap_shell(owner, repo)
 
-    @application.get("/{owner}/{repo}/tree/{ref}", include_in_schema=False)
+    @application.api_route(
+        "/{owner}/{repo}/tree/{ref}",
+        methods=["GET", "HEAD"],
+        include_in_schema=False,
+    )
     def serve_url_swap_tree(owner: str, repo: str, ref: str) -> FileResponse:
         if not ref.strip():
             raise HTTPException(status_code=404, detail="Not found")
         return _serve_url_swap_shell(owner, repo)
 
-    @application.get("/{owner}/{repo}", include_in_schema=False)
+    @application.api_route(
+        "/{owner}/{repo}",
+        methods=["GET", "HEAD"],
+        include_in_schema=False,
+    )
     def serve_url_swap_repo(owner: str, repo: str) -> FileResponse:
         return _serve_url_swap_shell(owner, repo)
 

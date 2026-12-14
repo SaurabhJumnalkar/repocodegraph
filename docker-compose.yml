@@ -5,6 +5,7 @@ services:
     environment:
       REPOCODEGRAPH_PUBLIC_MODE: "true"
       REPOCODEGRAPH_TRUST_PROXY: "true"
+      REPOCODEGRAPH_DOMAIN: "${REPOCODEGRAPH_DOMAIN:-localhost}"
       REPOCODEGRAPH_CACHE_DIR: "/data/cache"
       REPOCODEGRAPH_DB_PATH: "/data/cache/default.db"
       REPOCODEGRAPH_MAX_FILES: "800"

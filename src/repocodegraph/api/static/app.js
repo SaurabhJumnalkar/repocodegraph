@@ -792,7 +792,20 @@
      GitHub URL-Swap & Meta Helpers
      ------------------------------------------------------------------------ */
 
-  const RESERVED_SWAP_PREFIXES = new Set(["api", "static", "docs", "redoc", "openapi.json", "favicon.ico"]);
+  const RESERVED_SWAP_PREFIXES = new Set([
+    "api",
+    "static",
+    "docs",
+    "redoc",
+    "openapi.json",
+    "favicon.ico",
+    "mcp",
+    "guides",
+    "faq",
+    "robots.txt",
+    "sitemap.xml",
+    "llms.txt",
+  ]);
 
   function parseOwnerRepoFromMeta() {
     const src = String(state.meta?.source_url || "").trim();

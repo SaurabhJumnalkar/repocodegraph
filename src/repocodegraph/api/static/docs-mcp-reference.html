@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RepoCodeGraph MCP Reference — stdio &amp; Streamable HTTP</title>
+  <meta name="description" content="Complete MCP server reference for RepoCodeGraph: Claude Code, Cursor, Gemini CLI configs, HTTP curl examples, and all 7 tool parameter schemas." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://repocodegraph.com/docs/mcp-reference" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=17" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="RepoCodeGraph" />
+  <meta property="og:title" content="RepoCodeGraph MCP Server Reference" />
+  <meta property="og:description" content="Connect AI coding agents locally via stdio or test the read-only Streamable HTTP demo across 7 bounded graph tools." />
+  <meta property="og:url" content="https://repocodegraph.com/docs/mcp-reference" />
+  <meta property="og:image" content="https://repocodegraph.com/static/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="RepoCodeGraph MCP Server Reference" />
+  <meta name="twitter:description" content="JSON-RPC 2.0 MCP tool schemas and client configs for Claude Code, Cursor, and Gemini CLI." />
+  <meta name="twitter:image" content="https://repocodegraph.com/static/og-image.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "RepoCodeGraph MCP Server Reference",
+    "description": "Local stdio and remote Streamable HTTP MCP configurations and tool schemas for RepoCodeGraph.",
+    "url": "https://repocodegraph.com/docs/mcp-reference",
+    "publisher": { "@type": "Organization", "name": "RepoCodeGraph", "url": "https://repocodegraph.com/" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Workspace", "item": "https://repocodegraph.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://repocodegraph.com/docs" },
+      { "@type": "ListItem", "position": 3, "name": "MCP Reference", "item": "https://repocodegraph.com/docs/mcp-reference" }
+    ]
+  }
+  </script>
+  <script src="/static/theme-init.js?v=17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/pages.css?v=17" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="/" class="brand" aria-label="RepoCodeGraph workspace">
+        <svg class="brand-mark" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="5" cy="5.5" r="2.25" stroke="currentColor" stroke-width="1.6" />
+          <circle cx="15" cy="5.5" r="2.25" stroke="currentColor" stroke-width="1.6" />
+          <circle cx="10" cy="14.5" r="2.25" stroke="currentColor" stroke-width="1.6" />
+          <path d="M7.2 5.5H12.8M6.2 7.4L8.8 12.6M13.8 7.4L11.2 12.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        <span>RepoCodeGraph</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="/docs" class="nav-link" aria-current="page">Docs</a>
+        <a href="/guides" class="nav-link">Guides</a>
+        <a href="/faq" class="nav-link">Q&amp;A</a>
+        <a href="/" class="nav-cta">Open Graph App</a>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme" aria-pressed="false" title="Switch theme">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.35" />
+            <path d="M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.45 4.45M11.55 11.55L12.6 12.6M12.6 3.4L11.55 4.45M4.45 11.55L3.4 12.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.2 9.8A5.5 5.5 0 0 1 6.2 2.8A5.75 5.75 0 1 0 13.2 9.8Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation sections">
+      <p class="docs-sidebar-title">Documentation</p>
+      <nav class="docs-nav">
+        <a href="/docs" class="docs-nav-link">Overview</a>
+        <a href="/docs/architecture" class="docs-nav-link">Architecture &amp; Concurrency</a>
+        <a href="/docs/cli-and-configuration" class="docs-nav-link">CLI &amp; Configuration</a>
+        <a href="/docs/mcp-reference" class="docs-nav-link" aria-current="page">MCP Reference</a>
+        <a href="/docs/deployment" class="docs-nav-link">Deployment</a>
+        <a href="/docs/repocodegraph-vs-codegraph" class="docs-nav-link">RepoCodeGraph vs CodeGraph</a>
+      </nav>
+    </aside>
+
+    <main class="docs-content">
+      <article>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/">Workspace</a>
+          <span aria-hidden="true">/</span>
+          <a href="/docs">Docs</a>
+          <span aria-hidden="true">/</span>
+          <span>MCP Reference</span>
+        </nav>
+
+        <span class="eyebrow">MCP Protocol</span>
+        <h1>MCP Server Reference</h1>
+        <p class="lead">
+          Zero-dependency JSON-RPC 2.0 server supporting MCP protocol versions <code>2025-03-26</code> and <code>2024-11-05</code> over local <code>stdio</code> and hosted Streamable HTTP.
+        </p>
+
+        <h2>1. Local <code>stdio</code> Setup</h2>
+        <pre><code>claude mcp add --transport stdio repocodegraph -- repocodegraph mcp .</code></pre>
+        <p>Or configure <code>.mcp.json</code> / <code>.cursor/mcp.json</code> / <code>.gemini/settings.json</code>:</p>
+        <pre><code>{
+  "mcpServers": {
+    "repocodegraph": {
+      "command": "repocodegraph",
+      "args": ["mcp", "."]
+    }
+  }
+}</code></pre>
+        <p>Pass <code>--reindex</code> to force a fresh parse before starting, or <code>--db &lt;path&gt;</code> to override the OS user-cache SQLite location. All diagnostics log to <code>stderr</code>; <code>stdout</code> strictly emits JSON-RPC messages.</p>
+
+        <h2>2. Tool Parameter Reference</h2>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tool</th>
+                <th>Arguments &amp; Limits</th>
+                <th>Output</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>repo_overview</code></td><td><code>{}</code></td><td>Node/edge counts, language breakdown, top 10 hubs &amp; complexity hotspots</td></tr>
+              <tr><td><code>search_symbols</code></td><td><code>query</code>, <code>kind?</code>, <code>limit</code> (1..50, default 20)</td><td>Ranked symbols with line ranges</td></tr>
+              <tr><td><code>symbol_context</code></td><td><code>symbol</code> (exact ID or name)</td><td>Metadata, parent, docstring, 1-hop callers/callees (capped at 30 each)</td></tr>
+              <tr><td><code>blast_radius</code></td><td><code>symbol</code>, <code>depth</code> (1..4), <code>limit</code> (1..100)</td><td>Upstream callers, downstream callees, and <code>affected_tests</code></td></tr>
+              <tr><td><code>trace_path</code></td><td><code>source</code>, <code>target</code>, <code>max_depth</code> (1..10)</td><td>Shortest directed call/import path with line-level edge steps</td></tr>
+              <tr><td><code>health_xray</code></td><td><code>limit</code> (1..30, default 15)</td><td>Circular imports, hub files, complexity hotspots, dead code candidates</td></tr>
+              <tr><td><code>reindex_repo</code></td><td><code>{}</code> (local <code>stdio</code> mode only)</td><td>Re-parses active repo and returns updated counts</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>3. Direct HTTP Demo (<code>POST /mcp</code>)</h2>
+        <pre><code>curl -sS -X POST https://repocodegraph.com/mcp \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"repo_overview","arguments":{}}}'</code></pre>
+
+        <div class="cta-row">
+          <a href="/docs/deployment" class="btn-primary">Next: Deployment Guide &rarr;</a>
+          <a href="/guides/mcp-server-setup" class="btn-secondary">Quick MCP Guide</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>RepoCodeGraph — Deterministic multi-language codebase intelligence.</span>
+      <div class="footer-links">
+        <a href="/">App</a>
+        <a href="/docs">Docs</a>
+        <a href="/guides">Guides</a>
+        <a href="/faq">Q&amp;A</a>
+        <a href="/llms.txt">llms.txt</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/static/pages.js?v=17"></script>
+</body>
+</html>

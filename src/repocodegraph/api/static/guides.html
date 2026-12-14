@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RepoCodeGraph Guides — Dependency Graph, MCP &amp; GraphRAG</title>
+  <meta name="description" content="Practical guides for codebase dependency graphs, blast radius and PR impact analysis, MCP setup for coding agents, Health X-Ray, and grounded GraphRAG." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://repocodegraph.com/guides" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=17" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="RepoCodeGraph" />
+  <meta property="og:title" content="RepoCodeGraph Guides — Codebase Intelligence &amp; MCP" />
+  <meta property="og:description" content="Short, proof-backed technical guides on dependency graph analysis, PR blast radius, Health X-Ray, grounded GraphRAG, and MCP setup." />
+  <meta property="og:url" content="https://repocodegraph.com/guides" />
+  <meta property="og:image" content="https://repocodegraph.com/static/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="RepoCodeGraph Guides" />
+  <meta name="twitter:description" content="Short technical guides for deterministic dependency graphs, blast radius, GraphRAG, and MCP." />
+  <meta name="twitter:image" content="https://repocodegraph.com/static/og-image.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "RepoCodeGraph Technical Guides",
+    "description": "Guides for deterministic codebase dependency graphs, blast radius analysis, Health X-Ray, grounded GraphRAG, and zero-dependency MCP setup.",
+    "url": "https://repocodegraph.com/guides",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "RepoCodeGraph",
+      "url": "https://repocodegraph.com/"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Workspace", "item": "https://repocodegraph.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://repocodegraph.com/guides" }
+    ]
+  }
+  </script>
+  <script src="/static/theme-init.js?v=17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/pages.css?v=17" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="/" class="brand" aria-label="RepoCodeGraph workspace">
+        <svg class="brand-mark" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="5" cy="5.5" r="2.25" stroke="currentColor" stroke-width="1.6" />
+          <circle cx="15" cy="5.5" r="2.25" stroke="currentColor" stroke-width="1.6" />
+          <circle cx="10" cy="14.5" r="2.25" stroke="currentColor" stroke-width="1.6" />
+          <path d="M7.2 5.5H12.8M6.2 7.4L8.8 12.6M13.8 7.4L11.2 12.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        <span>RepoCodeGraph</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="/docs" class="nav-link">Docs</a>
+        <a href="/guides" class="nav-link" aria-current="page">Guides</a>
+        <a href="/faq" class="nav-link">Q&amp;A</a>
+        <a href="/" class="nav-cta">Open Graph App</a>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme" aria-pressed="false" title="Switch theme">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.35" />
+            <path d="M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.45 4.45M11.55 11.55L12.6 12.6M12.6 3.4L11.55 4.45M4.45 11.55L3.4 12.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.2 9.8A5.5 5.5 0 0 1 6.2 2.8A5.75 5.75 0 1 0 13.2 9.8Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Workspace</a>
+      <span aria-hidden="true">/</span>
+      <span>Guides</span>
+    </nav>
+
+    <span class="eyebrow">Documentation</span>
+    <h1>RepoCodeGraph Technical Guides</h1>
+    <p class="lead">
+      Short, practical references for turning Python, JavaScript/TypeScript, Java, Go, and Rust repositories into deterministic dependency graphs—backed by SQLite WAL, NetworkX, and zero-dependency MCP.
+    </p>
+
+    <div class="card-grid">
+      <a class="guide-card" href="/guides/blast-radius-analysis">
+        <span class="guide-card-tag">Impact &amp; PRs</span>
+        <h2 class="guide-card-title">Blast Radius &amp; GitHub PR Impact</h2>
+        <p class="guide-card-desc">
+          Compute transitive upstream callers, affected test files, and newly introduced import cycles before merging a refactor or pull request.
+        </p>
+      </a>
+
+      <a class="guide-card" href="/guides/mcp-server-setup">
+        <span class="guide-card-tag">AI Agents</span>
+        <h2 class="guide-card-title">MCP Server Setup (Claude, Cursor, Gemini)</h2>
+        <p class="guide-card-desc">
+          Connect coding agents via stdio or the Streamable HTTP demo with seven bounded, proof-backed graph tools.
+        </p>
+      </a>
+
+      <a class="guide-card" href="/guides/codebase-health-xray">
+        <span class="guide-card-tag">Architecture</span>
+        <h2 class="guide-card-title">Codebase Health X-Ray</h2>
+        <p class="guide-card-desc">
+          Detect circular imports, high fan-in hub files, cyclomatic complexity hotspots, and framework-aware dead code candidates.
+        </p>
+      </a>
+
+      <a class="guide-card" href="/guides/grounded-graphrag">
+        <span class="guide-card-tag">GraphRAG</span>
+        <h2 class="guide-card-title">Grounded GraphRAG &amp; Citation Verification</h2>
+        <p class="guide-card-desc">
+          Answer architecture questions over bounded k-hop subgraphs with deterministic symbol and file:line citation verification.
+        </p>
+      </a>
+    </div>
+
+    <h2>Quick Start Locally</h2>
+    <p>Index any local repository into your OS user-cache directory and launch the interactive D3 workspace:</p>
+    <pre><code>pip install repocodegraph
+repocodegraph serve .
+repocodegraph mcp .</code></pre>
+
+    <div class="cta-row">
+      <a href="/" class="btn-primary">Launch Interactive Graph</a>
+      <a href="/faq" class="btn-secondary">Read Q&amp;A</a>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>RepoCodeGraph — Deterministic multi-language codebase intelligence.</span>
+      <div class="footer-links">
+        <a href="/">App</a>
+        <a href="/guides">Guides</a>
+        <a href="/faq">Q&amp;A</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="/sitemap.xml">Sitemap</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/static/pages.js?v=17"></script>
+</body>
+</html>

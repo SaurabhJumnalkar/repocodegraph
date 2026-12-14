@@ -68,6 +68,20 @@ jobs:
               "repocodegraph/api/static/index.html",
               "repocodegraph/api/static/og-image.png",
               "repocodegraph/api/static/favicon.svg",
+              "repocodegraph/api/static/pages.css",
+              "repocodegraph/api/static/pages.js",
+              "repocodegraph/api/static/docs-index.html",
+              "repocodegraph/api/static/docs-architecture.html",
+              "repocodegraph/api/static/docs-cli-config.html",
+              "repocodegraph/api/static/docs-mcp-reference.html",
+              "repocodegraph/api/static/docs-deployment.html",
+              "repocodegraph/api/static/docs-vs-codegraph.html",
+              "repocodegraph/api/static/guides.html",
+              "repocodegraph/api/static/guide-blast-radius.html",
+              "repocodegraph/api/static/guide-mcp-server.html",
+              "repocodegraph/api/static/guide-graphrag.html",
+              "repocodegraph/api/static/guide-health-xray.html",
+              "repocodegraph/api/static/faq.html",
           }
           missing = sorted(expected - names)
           if missing:

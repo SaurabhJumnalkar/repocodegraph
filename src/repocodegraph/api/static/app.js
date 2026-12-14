@@ -83,11 +83,25 @@
     hoveredNodeId: null,
     currentZoomK: 1,
     zoomLabelsExpanded: true,
+    sheetExpanded: { left: false, right: false },
+    unfocusedViewportH: 0,
 
     impactAbort: null,
     proofAbort: null,
     toastTimer: null,
   };
+
+  const mobileMq = window.matchMedia("(max-width: 820px)");
+  const tabletMq = window.matchMedia("(min-width: 821px) and (max-width: 1024px)");
+  const hoverNoneMq = window.matchMedia("(hover: none)");
+
+  function isMobileViewport() {
+    return mobileMq.matches;
+  }
+
+  function isTabletViewport() {
+    return tabletMq.matches;
+  }
 
   const els = {
     root: document.documentElement,
@@ -204,6 +218,21 @@
     ragSendBtn: document.getElementById("rag-send-btn"),
     ragMessages: document.getElementById("rag-messages"),
     infoTooltip: document.getElementById("info-tooltip"),
+
+    mobileBottomNav: document.getElementById("mobile-bottom-nav"),
+    mobileNavBtns: Array.from(document.querySelectorAll(".mobile-nav-btn[data-mobile-nav]")),
+    leftSheetHandle: document.getElementById("left-sheet-handle"),
+    leftSheetExpandBtn: document.getElementById("left-sheet-expand-btn"),
+    leftSheetCloseBtn: document.getElementById("left-sheet-close-btn"),
+    rightSheetHandle: document.getElementById("right-sheet-handle"),
+    rightSheetTitle: document.getElementById("right-sheet-title"),
+    rightSheetExpandBtn: document.getElementById("right-sheet-expand-btn"),
+    rightSheetCloseBtn: document.getElementById("right-sheet-close-btn"),
+    mobileNodePill: document.getElementById("mobile-node-pill"),
+    mobileNodePillName: document.getElementById("mobile-node-pill-name"),
+    mobilePillInspect: document.getElementById("mobile-pill-inspect"),
+    mobilePillAsk: document.getElementById("mobile-pill-ask"),
+    mobilePillClear: document.getElementById("mobile-pill-clear"),
   };
 
   const FEATURE_INFO = {
@@ -660,19 +689,116 @@
     });
   }
 
-  function setLeftSidebarOpen(isOpen) {
+  function isLeftSidebarOpen() {
+    return Boolean(els.leftSidebar && !els.leftSidebar.classList.contains("is-collapsed"));
+  }
+
+  function isRightDrawerOpen() {
+    return Boolean(els.rightDrawer && !els.rightDrawer.classList.contains("is-collapsed"));
+  }
+
+  function syncRightSheetTitle() {
+    if (!els.rightSheetTitle) return;
+    const titles = {
+      inspector: "Inspector",
+      health: "Health X-Ray",
+      rag: "Ask GraphRAG",
+    };
+    els.rightSheetTitle.textContent = titles[state.activeTab] || "Inspector";
+  }
+
+  function setSheetExpanded(side, expanded) {
+    const isLeft = side === "left";
+    const panelEl = isLeft ? els.leftSidebar : els.rightDrawer;
+    const handleEl = isLeft ? els.leftSheetHandle : els.rightSheetHandle;
+    const expandBtn = isLeft ? els.leftSheetExpandBtn : els.rightSheetExpandBtn;
+    const next = Boolean(expanded) && isMobileViewport();
+    state.sheetExpanded[side] = next;
+    if (panelEl) panelEl.classList.toggle("is-sheet-expanded", next);
+    if (handleEl) handleEl.setAttribute("aria-expanded", String(next));
+    if (expandBtn) {
+      expandBtn.setAttribute("aria-pressed", String(next));
+      expandBtn.textContent = next ? "Half" : "Expand";
+    }
+  }
+
+  function syncMobileNavState() {
+    if (!els.mobileNavBtns || els.mobileNavBtns.length === 0) return;
+    let activeNav = "graph";
+    if (isLeftSidebarOpen()) {
+      activeNav = "symbols";
+    } else if (isRightDrawerOpen()) {
+      activeNav = state.activeTab || "inspector";
+    }
+    els.mobileNavBtns.forEach((btn) => {
+      const isMatch = btn.dataset.mobileNav === activeNav;
+      btn.classList.toggle("is-active", isMatch);
+      btn.setAttribute("aria-pressed", String(isMatch));
+    });
+  }
+
+  function syncMobileNodePill() {
+    if (!els.mobileNodePill) return;
+    if (!isMobileViewport() || !state.selectedNodeId || isLeftSidebarOpen() || isRightDrawerOpen()) {
+      els.mobileNodePill.hidden = true;
+      return;
+    }
+    const node = state.nodesById.get(state.selectedNodeId);
+    if (!node) {
+      els.mobileNodePill.hidden = true;
+      return;
+    }
+    if (els.mobileNodePillName) {
+      els.mobileNodePillName.textContent = shortLabel(node);
+      els.mobileNodePillName.title = node.id;
+    }
+    els.mobileNodePill.hidden = false;
+  }
+
+  function setLegendExpanded(expanded) {
+    if (!els.legendToggleBtn || !els.legendItems) return;
+    const next = Boolean(expanded);
+    els.legendToggleBtn.setAttribute("aria-expanded", String(next));
+    els.legendItems.hidden = !next;
+  }
+
+  function _applyLeftSidebarState(isOpen) {
     if (!els.leftSidebar || !els.toggleLeftSidebar) return;
     els.leftSidebar.classList.toggle("is-collapsed", !isOpen);
     els.toggleLeftSidebar.setAttribute("aria-expanded", String(isOpen));
     if (els.leftResizer) els.leftResizer.classList.toggle("is-hidden", !isOpen);
+    if (!isOpen) setSheetExpanded("left", false);
+  }
+
+  function _applyRightDrawerState(isOpen) {
+    if (!els.rightDrawer || !els.toggleRightDrawer) return;
+    els.rightDrawer.classList.toggle("is-collapsed", !isOpen);
+    els.toggleRightDrawer.setAttribute("aria-expanded", String(isOpen));
+    if (els.rightResizer) els.rightResizer.classList.toggle("is-hidden", !isOpen);
+    if (!isOpen) setSheetExpanded("right", false);
+  }
+
+  function setLeftSidebarOpen(isOpen) {
+    if (!els.leftSidebar || !els.toggleLeftSidebar) return;
+    const open = Boolean(isOpen);
+    if (open && isMobileViewport() && isRightDrawerOpen()) {
+      _applyRightDrawerState(false);
+    }
+    _applyLeftSidebarState(open);
+    syncMobileNavState();
+    syncMobileNodePill();
     window.setTimeout(syncCanvasSize, 160);
   }
 
   function setRightDrawerOpen(isOpen) {
     if (!els.rightDrawer || !els.toggleRightDrawer) return;
-    els.rightDrawer.classList.toggle("is-collapsed", !isOpen);
-    els.toggleRightDrawer.setAttribute("aria-expanded", String(isOpen));
-    if (els.rightResizer) els.rightResizer.classList.toggle("is-hidden", !isOpen);
+    const open = Boolean(isOpen);
+    if (open && isMobileViewport() && isLeftSidebarOpen()) {
+      _applyLeftSidebarState(false);
+    }
+    _applyRightDrawerState(open);
+    syncMobileNavState();
+    syncMobileNodePill();
     window.setTimeout(syncCanvasSize, 160);
   }
 
@@ -692,6 +818,9 @@
       panel.classList.toggle("is-active", active);
       panel.hidden = !active;
     });
+
+    syncRightSheetTitle();
+    syncMobileNavState();
 
     if (resolved === "rag") {
       loadRagStatus();
@@ -779,11 +908,35 @@
       badge.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
+        if (hoverNoneMq.matches) {
+          const isShown =
+            els.infoTooltip &&
+            !els.infoTooltip.hidden &&
+            els.infoTooltip.dataset.activeKey === badge.dataset.infoKey;
+          if (isShown) {
+            hideInfoTooltip();
+          } else {
+            if (els.infoTooltip) els.infoTooltip.dataset.activeKey = badge.dataset.infoKey || "";
+            showInfoTooltip(badge);
+          }
+        }
       });
-      badge.addEventListener("mouseenter", () => showInfoTooltip(badge));
-      badge.addEventListener("focusin", () => showInfoTooltip(badge));
+      badge.addEventListener("mouseenter", () => {
+        if (hoverNoneMq.matches) return;
+        showInfoTooltip(badge);
+      });
+      badge.addEventListener("focusin", () => {
+        if (hoverNoneMq.matches) return;
+        showInfoTooltip(badge);
+      });
       badge.addEventListener("mouseleave", hideInfoTooltip);
       badge.addEventListener("focusout", hideInfoTooltip);
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (!hoverNoneMq.matches) return;
+      if (!(event.target instanceof Element) || !event.target.closest(".info-badge")) {
+        hideInfoTooltip();
+      }
     });
     document.addEventListener("scroll", hideInfoTooltip, true);
   }
@@ -1497,6 +1650,9 @@
 
   async function handleIndexSubmit(event) {
     event.preventDefault();
+    if (els.repoInput && isMobileViewport()) {
+      els.repoInput.blur();
+    }
     const rawPath = (els.repoInput?.value || "").trim();
     await runIndexOrPr(rawPath, { preserveQuery: false });
   }
@@ -1678,7 +1834,7 @@
             state.expandedFolders.add(folderOf(node.file_path));
             rebuildAndRenderGraph(false);
           }
-          selectNode(node.id, { panTo: true, switchToInspector: true });
+          selectNode(node.id, { panTo: true, switchToInspector: true, source: "tree" });
         });
 
         itemsWrap.appendChild(itemBtn);
@@ -2057,7 +2213,7 @@
           rebuildAndRenderGraph(false);
           return;
         }
-        selectNode(d.id, { panTo: false, switchToInspector: true });
+        selectNode(d.id, { panTo: false, switchToInspector: true, source: "canvas" });
       })
       .on("dblclick", (event, d) => {
         event.stopPropagation();
@@ -2215,8 +2371,17 @@
 
     const current = d3.zoomTransform(state.svgSelection.node());
     const scale = Math.max(0.85, Math.min(1.6, current.k || 1));
+    let targetCenterY = state.height / 2;
+    if (isMobileViewport() && els.canvasPane && (isLeftSidebarOpen() || isRightDrawerOpen())) {
+      const openSide = isLeftSidebarOpen() ? "left" : "right";
+      const sheetRatio = state.sheetExpanded[openSide] ? 0.86 : 0.52;
+      const canvasRect = els.canvasPane.getBoundingClientRect();
+      const expectedSheetTop = window.innerHeight - 56 - Math.round(window.innerHeight * sheetRatio);
+      const visibleH = Math.max(100, expectedSheetTop - canvasRect.top);
+      targetCenterY = visibleH / 2;
+    }
     const tx = state.width / 2 - scale * target.x;
-    const ty = state.height / 2 - scale * target.y;
+    const ty = targetCenterY - scale * target.y;
     const next = d3.zoomIdentity.translate(tx, ty).scale(scale);
 
     state.svgSelection
@@ -2437,7 +2602,7 @@
     const node = state.nodesById.get(symbolId);
     if (!node) return;
 
-    const { panTo = false, switchToInspector = true, keepPath = false } = options;
+    const { panTo = false, switchToInspector = true, keepPath = false, source = "" } = options;
 
     pinFocusSubgraph(symbolId);
 
@@ -2456,7 +2621,22 @@
       state.pathFromId = symbolId;
     }
 
-    if (switchToInspector) {
+    if (isMobileViewport()) {
+      if (source === "canvas") {
+        // Keep closed sheets closed (show floating action pill) and open sheets open on current tab
+      } else if (source === "tree") {
+        if (isLeftSidebarOpen()) {
+          setSheetExpanded("left", false);
+        }
+      } else if (source === "health" || source === "rag") {
+        if (isRightDrawerOpen()) {
+          setSheetExpanded("right", false);
+        }
+      } else if (switchToInspector) {
+        setRightDrawerOpen(true);
+        activateDrawerTab("inspector", false);
+      }
+    } else if (switchToInspector) {
       setRightDrawerOpen(true);
       activateDrawerTab("inspector", false);
     }
@@ -2464,6 +2644,7 @@
     renderSymbolCard(node);
     syncRagFocusPill();
     syncTreeSelectionHighlight();
+    syncMobileNodePill();
     applyGraphHighlights();
     updateUrlState();
 
@@ -2841,6 +3022,9 @@
     }
 
     applyGraphHighlights();
+    if (isMobileViewport() && isRightDrawerOpen()) {
+      setSheetExpanded("right", false);
+    }
     panToNode(fromId);
     updateUrlState();
   }
@@ -2900,6 +3084,7 @@
 
     closeProofPopover();
     syncRagFocusPill();
+    syncMobileNodePill();
     if (els.pathFromSelect) els.pathFromSelect.value = "";
     if (els.pathToSelect) els.pathToSelect.value = "";
     if (els.pathResult) els.pathResult.hidden = true;
@@ -3190,7 +3375,12 @@
     }
 
     const firstNodeId = cappedIds.find((id) => state.nodesById.has(id));
-    if (firstNodeId) panToNode(firstNodeId);
+    if (firstNodeId) {
+      if (isMobileViewport() && isRightDrawerOpen()) {
+        setSheetExpanded("right", false);
+      }
+      panToNode(firstNodeId);
+    }
   }
 
   function appendRagAnswerCard(payload) {
@@ -3221,7 +3411,7 @@
               showToast(`Symbol not visible in current filter: ${c.node_id}`, true);
               return;
             }
-            selectNode(c.node_id, { panTo: true, switchToInspector: false });
+            selectNode(c.node_id, { panTo: true, switchToInspector: false, source: "rag" });
           });
           citWrap.appendChild(btn);
         } else if (c) {
@@ -3328,7 +3518,7 @@
       appendRagError(err.message || "Network error contacting /api/ask.");
     } finally {
       setRagBusy(false);
-      if (els.ragInput) els.ragInput.focus();
+      if (els.ragInput && !isMobileViewport()) els.ragInput.focus();
     }
   }
 
@@ -3378,6 +3568,10 @@
             state.cycleFileSet = new Set(cycle.files);
             pinHiddenNodes(cycle.files);
             applyGraphHighlights();
+            syncMobileNodePill();
+            if (isMobileViewport() && isRightDrawerOpen()) {
+              setSheetExpanded("right", false);
+            }
             if (cycle.files[0]) panToNode(cycle.files[0]);
           });
           els.healthCyclesBody.appendChild(tr);
@@ -3402,7 +3596,7 @@
             `<td class="num-col">${hub.fan_in}</td>` +
             `<td class="num-col">${hub.symbol_count}</td>`;
           tr.addEventListener("click", () => {
-            selectNode(hub.file_path, { panTo: true, switchToInspector: false });
+            selectNode(hub.file_path, { panTo: true, switchToInspector: false, source: "health" });
           });
           els.healthHubsBody.appendChild(tr);
         });
@@ -3428,7 +3622,7 @@
             `<td><div class="table-sym-cell"><span class="table-sym-id mono">${escapeHtml(fn.id)}</span>${langTag}</div></td>` +
             `<td class="num-col">${fn.complexity}</td>`;
           tr.addEventListener("click", () => {
-            selectNode(fn.id, { panTo: true, switchToInspector: false });
+            selectNode(fn.id, { panTo: true, switchToInspector: false, source: "health" });
           });
           els.healthComplexityBody.appendChild(tr);
         });
@@ -3454,7 +3648,7 @@
             `<td><div class="table-sym-cell"><span class="table-sym-id mono">${escapeHtml(sym.id)}</span>${langTag}</div></td>` +
             `<td class="num-col">${sym.start_line}</td>`;
           tr.addEventListener("click", () => {
-            selectNode(sym.id, { panTo: true, switchToInspector: false });
+            selectNode(sym.id, { panTo: true, switchToInspector: false, source: "health" });
           });
           els.healthDeadBody.appendChild(tr);
         });
@@ -3983,7 +4177,7 @@
           event.preventDefault();
           const firstMatch = getFilteredRawNodes()[0];
           if (firstMatch) {
-            selectNode(firstMatch.id, { panTo: true, switchToInspector: true });
+            selectNode(firstMatch.id, { panTo: true, switchToInspector: true, source: "tree" });
           }
         }
       });
@@ -4052,8 +4246,7 @@
     if (els.legendToggleBtn && els.legendItems) {
       els.legendToggleBtn.addEventListener("click", () => {
         const expanded = els.legendToggleBtn.getAttribute("aria-expanded") === "true";
-        els.legendToggleBtn.setAttribute("aria-expanded", String(!expanded));
-        els.legendItems.hidden = expanded;
+        setLegendExpanded(!expanded);
       });
     }
 
@@ -4134,6 +4327,7 @@
     hydratePanelWidths();
     bindPanelResizer(els.leftResizer, "left");
     bindPanelResizer(els.rightResizer, "right");
+    bindMobileResponsiveHandlers();
 
     hydrateByokInputs();
     syncRagClearButton();
@@ -4254,7 +4448,253 @@
     });
   }
 
+  function isMobileSheetEditableFocused() {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement)) return false;
+    return Boolean(
+      active.closest("#left-sidebar, #right-drawer, #index-form") &&
+        (active instanceof HTMLInputElement ||
+          active instanceof HTMLTextAreaElement ||
+          active instanceof HTMLSelectElement)
+    );
+  }
+
+  function syncMobileKeyboardState() {
+    if (!isMobileViewport()) {
+      document.body.classList.remove("is-keyboard-open");
+      els.root.style.removeProperty("--mobile-vv-height");
+      els.root.style.removeProperty("--mobile-vv-top");
+      return;
+    }
+    const vv = window.visualViewport;
+    if (!vv) return;
+
+    if (!isMobileSheetEditableFocused() && Math.abs(vv.height - window.innerHeight) < 40) {
+      state.unfocusedViewportH = window.innerHeight;
+    }
+    const refHeight = Math.max(window.innerHeight, state.unfocusedViewportH || 0);
+    const keyboardOpen =
+      vv.height < window.innerHeight * 0.75 ||
+      (isMobileSheetEditableFocused() && refHeight > 0 && vv.height < refHeight * 0.75);
+
+    document.body.classList.toggle("is-keyboard-open", keyboardOpen);
+    if (keyboardOpen) {
+      els.root.style.setProperty("--mobile-vv-height", `${Math.round(vv.height)}px`);
+      els.root.style.setProperty("--mobile-vv-top", `${Math.round(vv.offsetTop)}px`);
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active.closest("#left-sidebar, #right-drawer")) {
+        window.requestAnimationFrame(() => {
+          active.scrollIntoView({ block: "nearest" });
+        });
+      }
+    } else {
+      els.root.style.removeProperty("--mobile-vv-height");
+      els.root.style.removeProperty("--mobile-vv-top");
+    }
+  }
+
+  function bindSheetHeaderGestures(headerEl, side) {
+    if (!headerEl) return;
+    let startY = null;
+    let suppressClick = false;
+
+    headerEl.addEventListener("pointerdown", (event) => {
+      if (!isMobileViewport()) return;
+      if (event.target instanceof Element && event.target.closest(".mobile-sheet-action")) return;
+      startY = event.clientY;
+      suppressClick = false;
+    });
+
+    headerEl.addEventListener("pointerup", (event) => {
+      if (startY === null || !isMobileViewport()) return;
+      const dy = event.clientY - startY;
+      startY = null;
+      if (Math.abs(dy) > 10) suppressClick = true;
+      if (dy < -36) {
+        setSheetExpanded(side, true);
+      } else if (dy > 36) {
+        if (state.sheetExpanded[side]) {
+          setSheetExpanded(side, false);
+        } else if (side === "left") {
+          setLeftSidebarOpen(false);
+        } else {
+          setRightDrawerOpen(false);
+        }
+      }
+    });
+
+    headerEl.addEventListener("pointercancel", () => {
+      startY = null;
+      suppressClick = false;
+    });
+
+    headerEl.addEventListener(
+      "click",
+      (event) => {
+        if (suppressClick) {
+          event.preventDefault();
+          event.stopPropagation();
+          suppressClick = false;
+        }
+      },
+      true
+    );
+  }
+
+  function bindMobileResponsiveHandlers() {
+    els.mobileNavBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nav = btn.dataset.mobileNav;
+        if (!nav) return;
+        if (nav === "graph") {
+          _applyLeftSidebarState(false);
+          _applyRightDrawerState(false);
+          syncMobileNavState();
+          syncMobileNodePill();
+          window.setTimeout(syncCanvasSize, 160);
+          return;
+        }
+        if (nav === "symbols") {
+          if (isLeftSidebarOpen()) {
+            setLeftSidebarOpen(false);
+          } else {
+            setSheetExpanded("left", false);
+            setLeftSidebarOpen(true);
+          }
+          return;
+        }
+        // Inspect, Health, Ask
+        if (isRightDrawerOpen() && state.activeTab === nav) {
+          setRightDrawerOpen(false);
+        } else {
+          if (!isRightDrawerOpen()) {
+            setSheetExpanded("right", false);
+          }
+          setRightDrawerOpen(true);
+          activateDrawerTab(nav);
+        }
+      });
+    });
+
+    if (els.leftSheetHandle) {
+      els.leftSheetHandle.addEventListener("click", () => {
+        setSheetExpanded("left", !state.sheetExpanded.left);
+      });
+    }
+    if (els.leftSheetExpandBtn) {
+      els.leftSheetExpandBtn.addEventListener("click", () => {
+        setSheetExpanded("left", !state.sheetExpanded.left);
+      });
+    }
+    if (els.leftSheetCloseBtn) {
+      els.leftSheetCloseBtn.addEventListener("click", () => {
+        setLeftSidebarOpen(false);
+      });
+    }
+
+    if (els.rightSheetHandle) {
+      els.rightSheetHandle.addEventListener("click", () => {
+        setSheetExpanded("right", !state.sheetExpanded.right);
+      });
+    }
+    if (els.rightSheetExpandBtn) {
+      els.rightSheetExpandBtn.addEventListener("click", () => {
+        setSheetExpanded("right", !state.sheetExpanded.right);
+      });
+    }
+    if (els.rightSheetCloseBtn) {
+      els.rightSheetCloseBtn.addEventListener("click", () => {
+        setRightDrawerOpen(false);
+      });
+    }
+
+    bindSheetHeaderGestures(document.querySelector('.mobile-sheet-header[data-sheet="left"]'), "left");
+    bindSheetHeaderGestures(document.querySelector('.mobile-sheet-header[data-sheet="right"]'), "right");
+
+    if (els.mobilePillInspect) {
+      els.mobilePillInspect.addEventListener("click", () => {
+        setSheetExpanded("right", false);
+        setRightDrawerOpen(true);
+        activateDrawerTab("inspector");
+      });
+    }
+    if (els.mobilePillAsk) {
+      els.mobilePillAsk.addEventListener("click", () => {
+        setSheetExpanded("right", false);
+        setRightDrawerOpen(true);
+        activateDrawerTab("rag");
+      });
+    }
+    if (els.mobilePillClear) {
+      els.mobilePillClear.addEventListener("click", () => {
+        clearSelection(false);
+      });
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncMobileKeyboardState);
+      window.visualViewport.addEventListener("scroll", syncMobileKeyboardState);
+    }
+    document.addEventListener("focusin", () => {
+      if (isMobileViewport()) {
+        window.setTimeout(syncMobileKeyboardState, 60);
+      }
+    });
+    document.addEventListener("focusout", () => {
+      if (isMobileViewport()) {
+        window.setTimeout(syncMobileKeyboardState, 120);
+      }
+    });
+
+    const onViewportTierChange = () => {
+      state.unfocusedViewportH = window.innerHeight;
+      syncMobileKeyboardState();
+      setSheetExpanded("left", false);
+      setSheetExpanded("right", false);
+
+      if (isMobileViewport()) {
+        _applyLeftSidebarState(false);
+        _applyRightDrawerState(false);
+        setLegendExpanded(false);
+      } else {
+        _applyLeftSidebarState(true);
+        _applyRightDrawerState(true);
+        setLegendExpanded(true);
+      }
+      syncMobileNavState();
+      syncMobileNodePill();
+      window.requestAnimationFrame(syncCanvasSize);
+      window.setTimeout(syncCanvasSize, 200);
+    };
+
+    if (mobileMq.addEventListener) {
+      mobileMq.addEventListener("change", onViewportTierChange);
+    } else if (mobileMq.addListener) {
+      mobileMq.addListener(onViewportTierChange);
+    }
+
+    if (tabletMq.addEventListener) {
+      tabletMq.addEventListener("change", () => {
+        window.requestAnimationFrame(syncCanvasSize);
+        window.setTimeout(syncCanvasSize, 180);
+      });
+    }
+  }
+
+  function applyInitialResponsiveLayout() {
+    state.unfocusedViewportH = window.innerHeight;
+    if (isMobileViewport()) {
+      _applyLeftSidebarState(false);
+      _applyRightDrawerState(false);
+      setLegendExpanded(false);
+    }
+    syncRightSheetTitle();
+    syncMobileNavState();
+    syncMobileNodePill();
+  }
+
   async function bootstrap() {
+    applyInitialResponsiveLayout();
     initSvgCanvas();
     bindEvents();
     bindInfoBadges();
@@ -4298,10 +4738,12 @@
       }
 
       if (initial.node && state.nodesById.has(initial.node)) {
+        const hasExplicitTab = new URLSearchParams(window.location.search).has("tab");
         await selectNode(initial.node, {
           panTo: true,
           switchToInspector: initial.tab === "inspector",
           keepPath: Boolean(initial.target),
+          source: isMobileViewport() && !hasExplicitTab ? "canvas" : "",
         });
       }
       if (initial.node && initial.target && state.nodesById.has(initial.target)) {

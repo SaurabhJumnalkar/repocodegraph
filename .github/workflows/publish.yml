@@ -52,16 +52,17 @@ jobs:
 
       - name: Smoke-test built wheel in isolated venv
         run: |
-          python -m venv /tmp/symray-smoke
-          /tmp/symray-smoke/bin/pip install --upgrade pip
-          /tmp/symray-smoke/bin/pip install dist/symray-*.whl
-          /tmp/symray-smoke/bin/symray --version
-          /tmp/symray-smoke/bin/python - <<'PY'
+          python -m venv /tmp/repocodegraph-smoke
+          /tmp/repocodegraph-smoke/bin/pip install --upgrade pip
+          /tmp/repocodegraph-smoke/bin/pip install dist/repocodegraph-*.whl
+          /tmp/repocodegraph-smoke/bin/repocodegraph --version
+          /tmp/repocodegraph-smoke/bin/rcg --version
+          /tmp/repocodegraph-smoke/bin/python - <<'PY'
           import importlib.resources as res
-          import symray
+          import repocodegraph
 
-          print(f"Imported symray {symray.__version__} from {symray.__file__}")
-          static_dir = res.files("symray.api") / "static"
+          print(f"Imported repocodegraph {repocodegraph.__version__} from {repocodegraph.__file__}")
+          static_dir = res.files("repocodegraph.api") / "static"
           expected = [
               "d3.min.js",
               "theme-init.js",
@@ -89,7 +90,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/symray
+      url: https://pypi.org/p/repocodegraph
     permissions:
       id-token: write
 

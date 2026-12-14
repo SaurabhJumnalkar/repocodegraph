@@ -1,23 +1,23 @@
-# SymRay MCP Server Guide
+# RepoCodeGraph MCP Server Guide
 
-SymRay includes a lightweight, zero-dependency **Model Context Protocol (MCP)** JSON-RPC 2.0 server supporting protocol versions `2025-03-26` and `2024-11-05`.
+RepoCodeGraph includes a lightweight, zero-dependency **Model Context Protocol (MCP)** JSON-RPC 2.0 server supporting protocol versions `2025-03-26` and `2024-11-05`.
 
 It runs in two modes:
-1. **Local `stdio` mode (`symray mcp .`)** — full read-only graph tools **plus `reindex_repo`** for your local or private repositories, with SQLite stored in SymRay's OS user-cache directory.
-2. **Remote HTTP Demo (`https://symray.up.railway.app/mcp`)** — read-only Streamable HTTP demo restricted to the 3 prewarmed showcase repositories (`karpathy/nanoGPT`, `expressjs/express`, `auth0/java-jwt`).
+1. **Local `stdio` mode (`repocodegraph mcp .`)** — full read-only graph tools **plus `reindex_repo`** for your local or private repositories, with SQLite stored in RepoCodeGraph's OS user-cache directory.
+2. **Remote HTTP Demo (`https://repocodegraph.com/mcp`)** — read-only Streamable HTTP demo restricted to the 3 prewarmed showcase repositories (`karpathy/nanoGPT`, `expressjs/express`, `auth0/java-jwt`).
 
 ---
 
 ## 1. Local `stdio` Setup (Recommended for Your Repos)
 
-Install SymRay (`pip install symray` or `pipx install symray`), then register `symray mcp .` with your coding agent.
+Install RepoCodeGraph (`pip install repocodegraph` or `pipx install repocodegraph`), then register `repocodegraph mcp .` with your coding agent.
 
-> **Windows Smart App Control note:** If Windows blocks `symray.exe`, use `"command": "python"` with `"args": ["-m", "symray", "mcp", "."]` (or point directly to `.venv\Scripts\python.exe`).
+> **Windows Smart App Control note:** If Windows blocks `repocodegraph.exe`, use `"command": "python"` with `"args": ["-m", "repocodegraph", "mcp", "."]` (or point directly to `.venv\Scripts\python.exe`).
 
 ### Claude Code
 
 ```bash
-claude mcp add --transport stdio symray -- symray mcp .
+claude mcp add --transport stdio repocodegraph -- repocodegraph mcp .
 ```
 
 Or add `.mcp.json` at your repository root:
@@ -25,8 +25,8 @@ Or add `.mcp.json` at your repository root:
 ```json
 {
   "mcpServers": {
-    "symray": {
-      "command": "symray",
+    "repocodegraph": {
+      "command": "repocodegraph",
       "args": ["mcp", "."]
     }
   }
@@ -40,8 +40,8 @@ Add `.cursor/mcp.json` (or global `~/.cursor/mcp.json`):
 ```json
 {
   "mcpServers": {
-    "symray": {
-      "command": "symray",
+    "repocodegraph": {
+      "command": "repocodegraph",
       "args": ["mcp", "."]
     }
   }
@@ -55,17 +55,17 @@ Add to `~/.gemini/settings.json` or project-local `.gemini/settings.json`:
 ```json
 {
   "mcpServers": {
-    "symray": {
-      "command": "symray",
+    "repocodegraph": {
+      "command": "repocodegraph",
       "args": ["mcp", "."]
     }
   }
 }
 ```
 
-### CLI Options (`symray mcp`)
+### CLI Options (`repocodegraph mcp`)
 
-- `symray mcp [path]` — repository directory to index and serve (defaults to `.`).
+- `repocodegraph mcp [path]` — repository directory to index and serve (defaults to `.`).
 - `--reindex` — force a fresh parse before starting the stdio loop.
 - `--db, -d <path>` — override the SQLite database path (defaults to OS user cache).
 
@@ -73,16 +73,16 @@ All diagnostic logging is forced to `stderr`; `stdout` strictly emits newline-de
 
 ---
 
-## 2. Remote HTTP Demo (`https://symray.up.railway.app/mcp`)
+## 2. Remote HTTP Demo (`https://repocodegraph.com/mcp`)
 
-> **Demo Scope:** In public mode (`SYMRAY_PUBLIC_MODE=true`), `POST /mcp` is strictly a **read-only showcase demo** limited to `karpathy/nanoGPT`, `expressjs/express`, and `auth0/java-jwt`. It never clones or indexes arbitrary repos, omits/rejects `reindex_repo`, and rejects non-showcase `snapshot_id` values.
+> **Demo Scope:** In public mode (`REPOCODEGRAPH_PUBLIC_MODE=true`), `POST /mcp` is strictly a **read-only showcase demo** limited to `karpathy/nanoGPT`, `expressjs/express`, and `auth0/java-jwt`. It never clones or indexes arbitrary repos, omits/rejects `reindex_repo`, and rejects non-showcase `snapshot_id` values.
 
-Visit [`GET https://symray.up.railway.app/mcp`](https://symray.up.railway.app/mcp) to inspect available showcase `snapshot_id` values, demo notice, and exposed tools.
+Visit [`GET https://repocodegraph.com/mcp`](https://repocodegraph.com/mcp) to inspect available showcase `snapshot_id` values, demo notice, and exposed tools.
 
 ### Claude Code (Remote HTTP Demo)
 
 ```bash
-claude mcp add --transport http symray-demo https://symray.up.railway.app/mcp
+claude mcp add --transport http repocodegraph-demo https://repocodegraph.com/mcp
 ```
 
 Or in `.mcp.json`:
@@ -90,9 +90,9 @@ Or in `.mcp.json`:
 ```json
 {
   "mcpServers": {
-    "symray-demo": {
+    "repocodegraph-demo": {
       "type": "http",
-      "url": "https://symray.up.railway.app/mcp"
+      "url": "https://repocodegraph.com/mcp"
     }
   }
 }
@@ -105,9 +105,9 @@ In `.cursor/mcp.json`:
 ```json
 {
   "mcpServers": {
-    "symray-demo": {
+    "repocodegraph-demo": {
       "type": "http",
-      "url": "https://symray.up.railway.app/mcp"
+      "url": "https://repocodegraph.com/mcp"
     }
   }
 }
@@ -122,8 +122,8 @@ In `~/.gemini/settings.json` or `.gemini/settings.json`:
 ```json
 {
   "mcpServers": {
-    "symray-demo": {
-      "httpUrl": "https://symray.up.railway.app/mcp"
+    "repocodegraph-demo": {
+      "httpUrl": "https://repocodegraph.com/mcp"
     }
   }
 }
@@ -134,13 +134,13 @@ In `~/.gemini/settings.json` or `.gemini/settings.json`:
 **Discover showcase snapshots (`GET /mcp`):**
 
 ```bash
-curl -sS https://symray.up.railway.app/mcp | jq .
+curl -sS https://repocodegraph.com/mcp | jq .
 ```
 
 **Run `repo_overview` (`POST /mcp`):**
 
 ```bash
-curl -sS -X POST https://symray.up.railway.app/mcp \
+curl -sS -X POST https://repocodegraph.com/mcp \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"repo_overview","arguments":{}}}'
 ```
@@ -149,15 +149,15 @@ curl -sS -X POST https://symray.up.railway.app/mcp \
 
 ```powershell
 Invoke-RestMethod -Method Post `
-  -Uri "https://symray.up.railway.app/mcp?snapshot_id=<SHOWCASE_SNAPSHOT_ID>" `
+  -Uri "https://repocodegraph.com/mcp?snapshot_id=<SHOWCASE_SNAPSHOT_ID>" `
   -ContentType "application/json" `
   -Body '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_symbols","arguments":{"query":"forward","limit":10}}}'
 ```
 
 ### Remote Controls & Limits
 
-- **Kill-Switch (`SYMRAY_ENABLE_REMOTE_MCP`):** Set to `false` to disable `GET /mcp` and `POST /mcp` immediately (returns HTTP `503`).
-- **Rate Limit (`SYMRAY_MCP_RATE_LIMIT_PER_MIN`):** Dedicated per-IP limit (default `20` requests/minute; returns HTTP `429` with `Retry-After`).
+- **Kill-Switch (`REPOCODEGRAPH_ENABLE_REMOTE_MCP`):** Set to `false` to disable `GET /mcp` and `POST /mcp` immediately (returns HTTP `503`).
+- **Rate Limit (`REPOCODEGRAPH_MCP_RATE_LIMIT_PER_MIN`):** Dedicated per-IP limit (default `20` requests/minute; returns HTTP `429` with `Retry-After`).
 - **Payload Cap:** Requests larger than `64 KB` are rejected with HTTP `413`.
 - **Snapshot Leases:** Every remote `tools/call` acquires a reference-counted `SnapshotCache` reader lease so concurrent cache evictions cannot interrupt active queries.
 

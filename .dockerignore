@@ -6,7 +6,7 @@
 .ruff_cache/
 tests/
 docs/
-.symray*
+.repocodegraph*
 .repograph*
 *.db
 *.sqlite3

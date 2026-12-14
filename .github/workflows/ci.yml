@@ -55,19 +55,19 @@ jobs:
           import sys
           import zipfile
 
-          wheels = glob.glob("dist/symray-*.whl")
+          wheels = glob.glob("dist/repocodegraph-*.whl")
           assert len(wheels) == 1, f"Expected 1 wheel, got {wheels}"
           with zipfile.ZipFile(wheels[0]) as zf:
               names = set(zf.namelist())
 
           expected = {
-              "symray/api/static/d3.min.js",
-              "symray/api/static/theme-init.js",
-              "symray/api/static/app.js",
-              "symray/api/static/styles.css",
-              "symray/api/static/index.html",
-              "symray/api/static/og-image.png",
-              "symray/api/static/favicon.svg",
+              "repocodegraph/api/static/d3.min.js",
+              "repocodegraph/api/static/theme-init.js",
+              "repocodegraph/api/static/app.js",
+              "repocodegraph/api/static/styles.css",
+              "repocodegraph/api/static/index.html",
+              "repocodegraph/api/static/og-image.png",
+              "repocodegraph/api/static/favicon.svg",
           }
           missing = sorted(expected - names)
           if missing:

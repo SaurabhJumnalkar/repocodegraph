@@ -12,10 +12,10 @@ import httpx
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from symray.api.app import create_app
-from symray.cli import app as cli_app
-from symray.config import Settings
-from symray.core.models import (
+from repocodegraph.api.app import create_app
+from repocodegraph.cli import app as cli_app
+from repocodegraph.config import Settings
+from repocodegraph.core.models import (
     DependencyEdge,
     EdgeKind,
     NodeKind,
@@ -23,7 +23,7 @@ from symray.core.models import (
     RepoMeta,
     SymbolNode,
 )
-from symray.core.store import GraphStore
+from repocodegraph.core.store import GraphStore
 
 SAMPLE_REPO = Path(__file__).parent / "fixtures" / "sample_repo"
 
@@ -54,7 +54,7 @@ def test_static_ui_shell_routes(tmp_path: Path) -> None:
 
     theme_res = client.get("/static/theme-init.js")
     assert theme_res.status_code == 200
-    assert "symray_theme" in theme_res.text
+    assert "repocodegraph_theme" in theme_res.text
 
     d3_res = client.get("/static/d3.min.js")
     assert d3_res.status_code == 200
@@ -67,7 +67,7 @@ def test_static_ui_shell_routes(tmp_path: Path) -> None:
 
     js_res = client.get("/static/app.js")
     assert js_res.status_code == 200
-    assert "symray_theme" in js_res.text
+    assert "repocodegraph_theme" in js_res.text
     assert "/api/status" in js_res.text
     assert "/api/graph" in js_res.text
     assert "/api/impact/" in js_res.text
@@ -293,14 +293,14 @@ def test_cli_serve_help() -> None:
 
 def test_python_module_entrypoint() -> None:
     proc = subprocess.run(
-        [sys.executable, "-m", "symray", "--help"],
+        [sys.executable, "-m", "repocodegraph", "--help"],
         capture_output=True,
         text=True,
         check=False,
     )
     assert proc.returncode == 0, proc.stderr
     clean_stdout = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout)
-    assert "symray" in clean_stdout.lower()
+    assert "repocodegraph" in clean_stdout.lower()
     assert "serve" in clean_stdout
 
 

@@ -1,7 +1,7 @@
-{$SYMRAY_DOMAIN:localhost} {
+{$REPOCODEGRAPH_DOMAIN:localhost} {
 	encode zstd gzip
 
-	reverse_proxy symray:8000 {
+	reverse_proxy repocodegraph:8000 {
 		header_up X-Real-IP {remote_host}
 	}
 }

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from symray.core.analyzer import GraphAnalyzer
-from symray.core.models import EdgeKind, NodeKind, RepoMeta
-from symray.core.parser_base import MAX_SNIPPET_LEN
-from symray.core.rust_parser import RustParser
-from symray.core.store import GraphStore
+from repocodegraph.core.analyzer import GraphAnalyzer
+from repocodegraph.core.models import EdgeKind, NodeKind, RepoMeta
+from repocodegraph.core.parser_base import MAX_SNIPPET_LEN
+from repocodegraph.core.rust_parser import RustParser
+from repocodegraph.core.store import GraphStore
 
 
 def _build_rust_repo(root: Path) -> Path:

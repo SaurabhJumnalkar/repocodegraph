@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from symray.core.analyzer import GraphAnalyzer
-from symray.core.go_parser import GoParser
-from symray.core.models import EdgeKind, NodeKind, RepoMeta
-from symray.core.parser_base import MAX_SNIPPET_LEN
-from symray.core.store import GraphStore
+from repocodegraph.core.analyzer import GraphAnalyzer
+from repocodegraph.core.go_parser import GoParser
+from repocodegraph.core.models import EdgeKind, NodeKind, RepoMeta
+from repocodegraph.core.parser_base import MAX_SNIPPET_LEN
+from repocodegraph.core.store import GraphStore
 
 
 def _build_go_repo(root: Path) -> Path:

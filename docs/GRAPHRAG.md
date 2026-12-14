@@ -1,6 +1,6 @@
-# SymRay Grounded GraphRAG Guide
+# RepoCodeGraph Grounded GraphRAG Guide
 
-SymRay's **Ask GraphRAG** feature answers codebase architecture questions by grounding the LLM strictly in a bounded *k*-hop dependency subgraph and verifying every cited symbol and `file:line` reference against the active graph snapshot.
+RepoCodeGraph's **Ask GraphRAG** feature answers codebase architecture questions by grounding the LLM strictly in a bounded *k*-hop dependency subgraph and verifying every cited symbol and `file:line` reference against the active graph snapshot.
 
 > Static visualization, blast radius, PR impact, Health X-Ray, and PNG/SVG/Mermaid/Markdown exports remain **100% deterministic with $0 LLM cost**.
 
@@ -8,14 +8,14 @@ SymRay's **Ask GraphRAG** feature answers codebase architecture questions by gro
 
 ## 1. Grounded Retrieval & Citation Verification Pipeline
 
-1. **Snapshot Pinning & Lease Safety ([`app.py`](../src/symray/api/app.py)):** `POST /api/ask` resolves the caller's `snapshot_id`, acquires a `SnapshotCache` reader lease, builds the retrieval context + verification snapshot, and closes SQLite **before** making any outbound LLM HTTP request.
-2. **Seed Selection ([`retriever.py`](../src/symray/rag/retriever.py)):**
+1. **Snapshot Pinning & Lease Safety ([`app.py`](../src/repocodegraph/api/app.py)):** `POST /api/ask` resolves the caller's `snapshot_id`, acquires a `SnapshotCache` reader lease, builds the retrieval context + verification snapshot, and closes SQLite **before** making any outbound LLM HTTP request.
+2. **Seed Selection ([`retriever.py`](../src/repocodegraph/rag/retriever.py)):**
    - Tokenizes the question (stripping stop words), scores matching nodes, and picks up to `MAX_SEEDS = 4` seeds (prioritizing `focus_node_id` if active in the UI).
    - Falls back to architectural hubs or entrypoints when no lexical match exists.
-3. **Bounded *k*-Hop Subgraph Extraction ([`subgraph.py`](../src/symray/core/subgraph.py)):**
+3. **Bounded *k*-Hop Subgraph Extraction ([`subgraph.py`](../src/repocodegraph/core/subgraph.py)):**
    - Expands `max_hops` (`default=2`, range `0..5`) up to `max_nodes` (`default=30`, range `1..100`), prioritizing `CALLS` and `IMPORTS` edges before `CONTAINS` siblings.
-   - Assembles a budget-capped (`12,000` chars) prompt containing `SYMBOLS`, `DEPENDENCY EDGES (WITH LINE PROOFS)`, `HEALTH X-RAY SUMMARY` (when architectural/health terms appear), and `LOCAL SOURCE EXCERPTS` (only in local mode when `SYMRAY_PUBLIC_MODE=false`).
-4. **Deterministic Citation Verification ([`citations.py`](../src/symray/rag/citations.py)):**
+   - Assembles a budget-capped (`12,000` chars) prompt containing `SYMBOLS`, `DEPENDENCY EDGES (WITH LINE PROOFS)`, `HEALTH X-RAY SUMMARY` (when architectural/health terms appear), and `LOCAL SOURCE EXCERPTS` (only in local mode when `REPOCODEGRAPH_PUBLIC_MODE=false`).
+4. **Deterministic Citation Verification ([`citations.py`](../src/repocodegraph/rag/citations.py)):**
    - Parses `[<symbol_id>]`, unbracketed `file::symbol` IDs, and `file_path:line` citations across Python, JS/TS, Java, Go, and Rust.
    - Verifies each citation against `GraphVerificationSnapshot` (`nodes_by_id`, symbol line ranges, edge proof lines, and file bounds) and marks each pill verified or unverified in the UI. Verified chips pan and select the cited symbol on the canvas.
 
@@ -25,9 +25,9 @@ SymRay's **Ask GraphRAG** feature answers codebase architecture questions by gro
 
 ### Public Mode (Browser BYOK)
 
-In public mode (`SYMRAY_PUBLIC_MODE=true`), SymRay never stores or logs API keys on the server (`ByokCredentials.api_key` uses `repr=False`). Non-secret endpoint preferences (`base_url`, `model`) are saved in browser `localStorage` (`symray_byok`), while your `api_key` is kept strictly in browser `sessionStorage` (`symray_byok_key`, cleared automatically when the tab closes) and transmitted per-request over HTTPS to `/api/ask` to call your selected provider.
+In public mode (`REPOCODEGRAPH_PUBLIC_MODE=true`), RepoCodeGraph never stores or logs API keys on the server (`ByokCredentials.api_key` uses `repr=False`). Non-secret endpoint preferences (`base_url`, `model`) are saved in browser `localStorage` (`repocodegraph_byok`), while your `api_key` is kept strictly in browser `sessionStorage` (`repocodegraph_byok_key`, cleared automatically when the tab closes) and transmitted per-request over HTTPS to `/api/ask` to call your selected provider.
 
-For SSRF protection, [`validate_byok_base_url()`](../src/symray/rag/llm.py) enforces:
+For SSRF protection, [`validate_byok_base_url()`](../src/repocodegraph/rag/llm.py) enforces:
 - `https://` on standard port `443` only, with no embedded credentials or query/fragment strings.
 - Redirects disabled (`follow_redirects=False`).
 - Private, loopback, link-local, and cloud-metadata IPs/hostnames blocked (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.169.254`, `::1`, `.localhost`, `.local`, `.internal`).
@@ -43,28 +43,28 @@ For SSRF protection, [`validate_byok_base_url()`](../src/symray/rag/llm.py) enfo
 
 ### Local Mode (Ollama or Any OpenAI-Compatible Endpoint)
 
-When running locally (`symray serve .`), you can use Ollama with zero external API calls:
+When running locally (`repocodegraph serve .`), you can use Ollama with zero external API calls:
 
 ```bash
 ollama pull llama3.1
-symray serve /path/to/your/repo
+repocodegraph serve /path/to/your/repo
 ```
 
 Or configure an OpenAI-compatible server via environment variables:
 
 ```bash
-export SYMRAY_LLM_PROVIDER=openai
-export SYMRAY_LLM_BASE_URL=https://api.groq.com/openai/v1
-export SYMRAY_LLM_API_KEY=gsk_...
-export SYMRAY_LLM_MODEL=llama-3.3-70b-versatile
-symray serve /path/to/your/repo
+export REPOCODEGRAPH_LLM_PROVIDER=openai
+export REPOCODEGRAPH_LLM_BASE_URL=https://api.groq.com/openai/v1
+export REPOCODEGRAPH_LLM_API_KEY=gsk_...
+export REPOCODEGRAPH_LLM_MODEL=llama-3.3-70b-versatile
+repocodegraph serve /path/to/your/repo
 ```
 
 ---
 
 ## 3. Example Questions for Showcase Repositories
 
-Try these prompts on the live demo ([symray.up.railway.app](https://symray.up.railway.app)) after selecting a showcase repository:
+Try these prompts on the live demo ([repocodegraph.com](https://repocodegraph.com)) after selecting a showcase repository:
 
 - **`karpathy/nanoGPT` (Python):**
   - *"Trace how `GPT.forward` connects to attention blocks and configuration parameters."*

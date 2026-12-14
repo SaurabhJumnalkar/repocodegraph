@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from symray.core.java_parser import JavaParser
-from symray.core.models import EdgeKind, NodeKind, RepoMeta
-from symray.core.parser_base import MAX_SNIPPET_LEN
-from symray.core.store import GraphStore
+from repocodegraph.core.java_parser import JavaParser
+from repocodegraph.core.models import EdgeKind, NodeKind, RepoMeta
+from repocodegraph.core.parser_base import MAX_SNIPPET_LEN
+from repocodegraph.core.store import GraphStore
 
 JAVA_REPO = Path(__file__).parent / "fixtures" / "java_repo"
 

@@ -10,13 +10,13 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from symray.api.app import create_app
-from symray.config import Settings
-from symray.core.models import NodeKind, ParseResult, RepoMeta, SymbolNode
-from symray.core.store import GraphStore
-from symray.github.cache import SnapshotCache
-from symray.github.fetcher import GitHubFetcher, GitHubFetchError, safe_extract_zip
-from symray.github.url_parser import (
+from repocodegraph.api.app import create_app
+from repocodegraph.config import Settings
+from repocodegraph.core.models import NodeKind, ParseResult, RepoMeta, SymbolNode
+from repocodegraph.core.store import GraphStore
+from repocodegraph.github.cache import SnapshotCache
+from repocodegraph.github.fetcher import GitHubFetcher, GitHubFetchError, safe_extract_zip
+from repocodegraph.github.url_parser import (
     GitHubUrlError,
     is_explicit_local_path,
     parse_github_target,

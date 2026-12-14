@@ -1,4 +1,4 @@
-"""Offline Phase 8B tests for zero-dependency SymRay MCP server (stdio + streamable HTTP)."""
+"""Offline Phase 8B tests for zero-dependency RepoCodeGraph MCP server (stdio + streamable HTTP)."""
 
 from __future__ import annotations
 
@@ -14,16 +14,16 @@ import pytest
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from symray import __version__
-from symray.api.app import create_app
-from symray.api.rate_limit import SlidingWindowRateLimiter
-from symray.cli import app as cli_app
-from symray.config import Settings, ShowcaseRepo
-from symray.core.models import RepoMeta
-from symray.core.registry import ParserRegistry
-from symray.core.store import GraphStore
-from symray.github.cache import SnapshotCache
-from symray.mcp.server import configure_stdio_logging, run_stdio_server
+from repocodegraph import __version__
+from repocodegraph.api.app import create_app
+from repocodegraph.api.rate_limit import SlidingWindowRateLimiter
+from repocodegraph.cli import app as cli_app
+from repocodegraph.config import Settings, ShowcaseRepo
+from repocodegraph.core.models import RepoMeta
+from repocodegraph.core.registry import ParserRegistry
+from repocodegraph.core.store import GraphStore
+from repocodegraph.github.cache import SnapshotCache
+from repocodegraph.mcp.server import configure_stdio_logging, run_stdio_server
 
 POLYGLOT_REPO = Path(__file__).parent / "fixtures" / "polyglot_repo"
 SAMPLE_REPO = Path(__file__).parent / "fixtures" / "sample_repo"
@@ -98,7 +98,7 @@ def test_mcp_stdio_handshake_stdout_hygiene_and_tools(tmp_path: Path) -> None:
     root_logger.handlers = [leak_handler]
 
     def _reindex() -> dict[str, object]:
-        logging.getLogger("symray.test").warning("log line must go to stderr, not stdout")
+        logging.getLogger("repocodegraph.test").warning("log line must go to stderr, not stdout")
         _index_dir_to_db(repo_dir, db_path)
         with GraphStore(db_path) as store:
             n_cnt, e_cnt = store.counts()
@@ -189,7 +189,7 @@ def test_mcp_stdio_handshake_stdout_hygiene_and_tools(tmp_path: Path) -> None:
         orig_stdout = sys.stdout
         sys.stdout = fake_out
         configure_stdio_logging()
-        logging.getLogger("symray.test").warning("startup warning redirected to stderr")
+        logging.getLogger("repocodegraph.test").warning("startup warning redirected to stderr")
         stdin_buf = io.StringIO("\n".join(json.dumps(req) for req in requests) + "\n")
         run_stdio_server(
             db_path=db_path,
@@ -209,7 +209,7 @@ def test_mcp_stdio_handshake_stdout_hygiene_and_tools(tmp_path: Path) -> None:
 
     init_res = by_id[1]["result"]
     assert init_res["protocolVersion"] == "2024-11-05"
-    assert init_res["serverInfo"] == {"name": "symray", "version": __version__}
+    assert init_res["serverInfo"] == {"name": "repocodegraph", "version": __version__}
     assert init_res["capabilities"] == {"tools": {"listChanged": False}}
 
     assert by_id[2]["result"] == {}
@@ -330,7 +330,7 @@ def test_mcp_http_local_mode_and_security_guards(tmp_path: Path) -> None:
     disco = client.get("/mcp")
     assert disco.status_code == 200
     disco_data = disco.json()
-    assert disco_data["name"] == "symray"
+    assert disco_data["name"] == "repocodegraph"
     assert disco_data["transport"] == "streamable-http"
     assert disco_data["mode"] == "local"
     assert "reindex_repo" not in disco_data["tools"]
@@ -444,7 +444,7 @@ def test_mcp_http_public_demo_mode_snapshot_isolation_and_leases(tmp_path: Path)
     assert disco.status_code == 200
     disco_json = disco.json()
     assert disco_json["mode"] == "demo"
-    assert "symray mcp ." in disco_json["notice"]
+    assert "repocodegraph mcp ." in disco_json["notice"]
     assert len(disco_json["showcase_snapshots"]) == 2
 
     init = client.post(
@@ -457,7 +457,7 @@ def test_mcp_http_public_demo_mode_snapshot_isolation_and_leases(tmp_path: Path)
         },
     )
     assert init.status_code == 200
-    assert "SymRay Remote MCP Demo" in init.json()["result"]["instructions"]
+    assert "RepoCodeGraph Remote MCP Demo" in init.json()["result"]["instructions"]
 
     # Query snapshot A via ?snapshot_id=
     res_a = client.post(
@@ -520,7 +520,7 @@ def test_mcp_http_public_demo_mode_snapshot_isolation_and_leases(tmp_path: Path)
     assert denied_res["isError"] is True
     assert denied_res["content"][0]["text"] == (
         "Remote MCP is a demo limited to showcase repos (nanoGPT, express, java-jwt). "
-        "Run 'symray mcp .' locally for your own repositories."
+        "Run 'repocodegraph mcp .' locally for your own repositories."
     )
     # Lease is actively held during tools/call and released immediately after
     observed_leases: list[int] = []
@@ -577,8 +577,8 @@ def test_mcp_remote_kill_switch_and_rate_limit(
     db_path = tmp_path / "rl.db"
     _index_dir_to_db(SAMPLE_REPO, db_path)
 
-    # 1. Kill-switch via SYMRAY_ENABLE_REMOTE_MCP=false returns 503 on GET & POST /mcp
-    monkeypatch.setenv("SYMRAY_ENABLE_REMOTE_MCP", "false")
+    # 1. Kill-switch via REPOCODEGRAPH_ENABLE_REMOTE_MCP=false returns 503 on GET & POST /mcp
+    monkeypatch.setenv("REPOCODEGRAPH_ENABLE_REMOTE_MCP", "false")
     disabled_settings = Settings.from_env()
     assert disabled_settings.enable_remote_mcp is False
     disabled_client = TestClient(create_app(db_path=db_path, settings=disabled_settings))
@@ -587,13 +587,13 @@ def test_mcp_remote_kill_switch_and_rate_limit(
         disabled_client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"}).status_code
         == 503
     )
-    monkeypatch.delenv("SYMRAY_ENABLE_REMOTE_MCP", raising=False)
+    monkeypatch.delenv("REPOCODEGRAPH_ENABLE_REMOTE_MCP", raising=False)
 
     # 2. Dedicated per-minute MCP rate limit returns 429 once exceeded
-    monkeypatch.setenv("SYMRAY_MCP_RATE_LIMIT_PER_MIN", "2")
-    monkeypatch.setenv("SYMRAY_PUBLIC_MODE", "true")
-    monkeypatch.setenv("SYMRAY_DB_PATH", str(db_path))
-    monkeypatch.setenv("SYMRAY_CACHE_DIR", str(tmp_path / "rl_cache"))
+    monkeypatch.setenv("REPOCODEGRAPH_MCP_RATE_LIMIT_PER_MIN", "2")
+    monkeypatch.setenv("REPOCODEGRAPH_PUBLIC_MODE", "true")
+    monkeypatch.setenv("REPOCODEGRAPH_DB_PATH", str(db_path))
+    monkeypatch.setenv("REPOCODEGRAPH_CACHE_DIR", str(tmp_path / "rl_cache"))
     rl_settings = Settings.from_env()
     assert rl_settings.mcp_rate_limit_per_min == 2
 
@@ -627,17 +627,17 @@ def test_mcp_cli_help_and_auto_index_without_repo_clutter(
     assert "--reindex" in clean_help
     assert "--db" in clean_help
 
-    # Running `symray mcp <repo>` writes SQLite to OS user cache, never inside <repo>
+    # Running `repocodegraph mcp <repo>` writes SQLite to OS user cache, never inside <repo>
     target_repo = tmp_path / "clean_repo"
     shutil.copytree(SAMPLE_REPO, target_repo)
-    monkeypatch.delenv("SYMRAY_DB_PATH", raising=False)
+    monkeypatch.delenv("REPOCODEGRAPH_DB_PATH", raising=False)
     monkeypatch.delenv("REPOGRAPH_DB_PATH", raising=False)
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local_appdata"))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg_cache"))
 
     captured_runs: list[Path] = []
     monkeypatch.setattr(
-        "symray.mcp.server.run_stdio_server",
+        "repocodegraph.mcp.server.run_stdio_server",
         lambda *, db_path, reindex_fn=None, **_kw: captured_runs.append(db_path),
     )
     res = runner.invoke(cli_app, ["mcp", str(target_repo)])
@@ -646,4 +646,4 @@ def test_mcp_cli_help_and_auto_index_without_repo_clutter(
     assert len(captured_runs) == 1
     assert captured_runs[0].is_file()
     assert not captured_runs[0].is_relative_to(target_repo)
-    assert not (target_repo / ".symray.db").exists()
+    assert not (target_repo / ".repocodegraph.db").exists()

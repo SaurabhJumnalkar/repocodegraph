@@ -3,9 +3,9 @@ include LICENSE
 include pyproject.toml
 graft src
 global-exclude __pycache__ *.py[cod] *.db *.sqlite3 .DS_Store .env .env.*
-prune src/symray.egg-info
+prune src/repocodegraph.egg-info
 prune tests
 prune docs
 prune .github
-prune .symray_cache
+prune .repocodegraph_cache
 prune .repograph_cache

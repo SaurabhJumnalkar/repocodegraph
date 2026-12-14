@@ -1,16 +1,16 @@
 services:
-  symray:
+  repocodegraph:
     build: .
     restart: unless-stopped
     environment:
-      SYMRAY_PUBLIC_MODE: "true"
-      SYMRAY_TRUST_PROXY: "true"
-      SYMRAY_CACHE_DIR: "/data/cache"
-      SYMRAY_DB_PATH: "/data/cache/default.db"
-      SYMRAY_MAX_FILES: "800"
-      SYMRAY_GITHUB_TOKEN: "${SYMRAY_GITHUB_TOKEN:-}"
+      REPOCODEGRAPH_PUBLIC_MODE: "true"
+      REPOCODEGRAPH_TRUST_PROXY: "true"
+      REPOCODEGRAPH_CACHE_DIR: "/data/cache"
+      REPOCODEGRAPH_DB_PATH: "/data/cache/default.db"
+      REPOCODEGRAPH_MAX_FILES: "800"
+      REPOCODEGRAPH_GITHUB_TOKEN: "${REPOCODEGRAPH_GITHUB_TOKEN:-}"
     volumes:
-      - symray_cache:/data/cache
+      - repocodegraph_cache:/data/cache
     expose:
       - "8000"
 
@@ -18,10 +18,10 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     depends_on:
-      symray:
+      repocodegraph:
         condition: service_healthy
     environment:
-      SYMRAY_DOMAIN: "${SYMRAY_DOMAIN:-localhost}"
+      REPOCODEGRAPH_DOMAIN: "${REPOCODEGRAPH_DOMAIN:-localhost}"
     ports:
       - "80:80"
       - "443:443"
@@ -31,6 +31,6 @@ services:
       - caddy_config:/config
 
 volumes:
-  symray_cache:
+  repocodegraph_cache:
   caddy_data:
   caddy_config:

@@ -138,6 +138,7 @@
     exportPngBtn: document.getElementById("export-png-btn"),
     exportMmdBtn: document.getElementById("export-mmd-btn"),
     copyShareBtn: document.getElementById("copy-share-btn"),
+    copyBadgeBtn: document.getElementById("copy-badge-btn"),
     purgeCacheWrap: document.getElementById("purge-cache-wrap"),
     purgeCacheBtn: document.getElementById("purge-cache-btn"),
     navPurgeDivider: document.getElementById("nav-purge-divider"),
@@ -971,6 +972,8 @@
     "robots.txt",
     "sitemap.xml",
     "llms.txt",
+    "badge",
+    "badge.svg",
   ]);
 
   function parseOwnerRepoFromMeta() {
@@ -1100,6 +1103,7 @@
     if (els.navPurgeDivider) els.navPurgeDivider.hidden = !showPurge;
     if (els.navPurgeCacheBtn) els.navPurgeCacheBtn.hidden = !showPurge;
     setPurgeCacheDisabled(!ghOwnerRepo);
+    syncCopyBadgeButton();
     if (els.ragLocalCommands) els.ragLocalCommands.hidden = !state.publicMode;
     if (els.cmdServeSnippet) {
       els.cmdServeSnippet.textContent = ghOwnerRepo
@@ -4129,6 +4133,55 @@
     setExportMenuOpen(false);
   }
 
+  function getPublicBaseUrl() {
+    const host = String(window.location.hostname || "").toLowerCase();
+    if (!host || host === "localhost" || host === "127.0.0.1" || host === "::1") {
+      return "https://repocodegraph.com";
+    }
+    return String(window.location.origin || "https://repocodegraph.com").replace(/\/+$/, "");
+  }
+
+  function syncCopyBadgeButton() {
+    if (!els.copyBadgeBtn) return;
+    const ghOwnerRepo = parseOwnerRepoFromMeta();
+    if (ghOwnerRepo) {
+      els.copyBadgeBtn.disabled = false;
+      els.copyBadgeBtn.title = `Copy Markdown README badge for ${ghOwnerRepo.owner}/${ghOwnerRepo.repo}`;
+    } else {
+      els.copyBadgeBtn.disabled = true;
+      els.copyBadgeBtn.title = "Index a public GitHub repo to copy a README badge";
+    }
+  }
+
+  async function copyReadmeBadge() {
+    const ghOwnerRepo = parseOwnerRepoFromMeta();
+    if (!ghOwnerRepo) {
+      setExportMenuOpen(false);
+      showToast("Index a public GitHub repo to copy a README badge.", true);
+      return;
+    }
+    const publicBase = getPublicBaseUrl();
+    const ownerSeg = encodeURIComponent(ghOwnerRepo.owner);
+    const repoSeg = encodeURIComponent(ghOwnerRepo.repo);
+    let canonicalPath = swapPathFromMeta(state.meta, null);
+    if (
+      !canonicalPath ||
+      canonicalPath === "/" ||
+      canonicalPath.startsWith(`/${ownerSeg}/${repoSeg}/pull/`)
+    ) {
+      canonicalPath = `/${ownerSeg}/${repoSeg}`;
+    }
+    const markdown =
+      `[![RepoCodeGraph](${publicBase}/badge/${ownerSeg}/${repoSeg}.svg)]` +
+      `(${publicBase}${canonicalPath})`;
+    await copyTextToClipboard(
+      markdown,
+      "Copied README badge Markdown!",
+      "Could not copy README badge."
+    );
+    setExportMenuOpen(false);
+  }
+
   /* ------------------------------------------------------------------------
      Event Binding & Initialization
      ------------------------------------------------------------------------ */
@@ -4353,6 +4406,8 @@
     if (els.exportPngBtn) els.exportPngBtn.addEventListener("click", exportPng);
     if (els.exportMmdBtn) els.exportMmdBtn.addEventListener("click", exportMermaid);
     if (els.copyShareBtn) els.copyShareBtn.addEventListener("click", copyShareLink);
+    if (els.copyBadgeBtn) els.copyBadgeBtn.addEventListener("click", copyReadmeBadge);
+    syncCopyBadgeButton();
     if (els.copyPrMdBtn) els.copyPrMdBtn.addEventListener("click", copyPrMarkdown);
     if (els.copyImpactMdBtn) els.copyImpactMdBtn.addEventListener("click", copyImpactMarkdown);
     if (els.purgeCacheBtn) els.purgeCacheBtn.addEventListener("click", handlePurgeCache);

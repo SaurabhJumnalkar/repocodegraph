@@ -93,6 +93,7 @@
 
   const mobileMq = window.matchMedia("(max-width: 820px)");
   const tabletMq = window.matchMedia("(min-width: 821px) and (max-width: 1024px)");
+  const navMenuMq = window.matchMedia("(max-width: 1160px)");
   const hoverNoneMq = window.matchMedia("(hover: none)");
 
   function isMobileViewport() {
@@ -131,12 +132,16 @@
 
     exportMenuBtn: document.getElementById("export-menu-btn"),
     exportDropdown: document.getElementById("export-dropdown"),
+    navMenuBtn: document.getElementById("nav-menu-btn"),
+    navDropdown: document.getElementById("nav-dropdown"),
     exportSvgBtn: document.getElementById("export-svg-btn"),
     exportPngBtn: document.getElementById("export-png-btn"),
     exportMmdBtn: document.getElementById("export-mmd-btn"),
     copyShareBtn: document.getElementById("copy-share-btn"),
     purgeCacheWrap: document.getElementById("purge-cache-wrap"),
     purgeCacheBtn: document.getElementById("purge-cache-btn"),
+    navPurgeDivider: document.getElementById("nav-purge-divider"),
+    navPurgeCacheBtn: document.getElementById("nav-purge-cache-btn"),
 
     symbolSearch: document.getElementById("symbol-search"),
     nodeFilterBtns: Array.from(document.querySelectorAll("[data-filter-node]")),
@@ -830,8 +835,16 @@
 
   function setExportMenuOpen(isOpen) {
     if (!els.exportMenuBtn || !els.exportDropdown) return;
+    if (isOpen) setNavMenuOpen(false);
     els.exportDropdown.hidden = !isOpen;
     els.exportMenuBtn.setAttribute("aria-expanded", String(isOpen));
+  }
+
+  function setNavMenuOpen(isOpen) {
+    if (!els.navMenuBtn || !els.navDropdown) return;
+    if (isOpen) setExportMenuOpen(false);
+    els.navDropdown.hidden = !isOpen;
+    els.navMenuBtn.setAttribute("aria-expanded", String(isOpen));
   }
 
   function closeProofPopover() {
@@ -1084,7 +1097,9 @@
     const ghOwnerRepo = parseOwnerRepoFromMeta();
     const showPurge = Boolean(ghOwnerRepo) || state.publicMode;
     if (els.purgeCacheWrap) els.purgeCacheWrap.hidden = !showPurge;
-    if (els.purgeCacheBtn) els.purgeCacheBtn.disabled = !ghOwnerRepo;
+    if (els.navPurgeDivider) els.navPurgeDivider.hidden = !showPurge;
+    if (els.navPurgeCacheBtn) els.navPurgeCacheBtn.hidden = !showPurge;
+    setPurgeCacheDisabled(!ghOwnerRepo);
     if (els.ragLocalCommands) els.ragLocalCommands.hidden = !state.publicMode;
     if (els.cmdServeSnippet) {
       els.cmdServeSnippet.textContent = ghOwnerRepo
@@ -1657,13 +1672,18 @@
     await runIndexOrPr(rawPath, { preserveQuery: false });
   }
 
+  function setPurgeCacheDisabled(disabled) {
+    if (els.purgeCacheBtn) els.purgeCacheBtn.disabled = disabled;
+    if (els.navPurgeCacheBtn) els.navPurgeCacheBtn.disabled = disabled;
+  }
+
   async function handlePurgeCache() {
     const ownerRepo = parseOwnerRepoFromMeta();
     if (!ownerRepo) {
       showToast("No cached GitHub repository is currently loaded.", true);
       return;
     }
-    if (els.purgeCacheBtn) els.purgeCacheBtn.disabled = true;
+    setPurgeCacheDisabled(true);
     try {
       const res = await fetch(
         `/api/cache/${encodeURIComponent(ownerRepo.owner)}/${encodeURIComponent(ownerRepo.repo)}`,
@@ -1686,7 +1706,7 @@
     } catch (err) {
       showToast(err.message || "Failed to purge cache.", true);
     } finally {
-      if (els.purgeCacheBtn) els.purgeCacheBtn.disabled = !parseOwnerRepoFromMeta();
+      setPurgeCacheDisabled(!parseOwnerRepoFromMeta());
     }
   }
 
@@ -4313,6 +4333,22 @@
       });
     }
 
+    if (els.navMenuBtn) {
+      els.navMenuBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const isOpen = els.navMenuBtn.getAttribute("aria-expanded") === "true";
+        setNavMenuOpen(!isOpen);
+      });
+    }
+
+    if (els.navDropdown) {
+      els.navDropdown.addEventListener("click", (event) => {
+        if (event.target instanceof Element && event.target.closest("a.dropdown-item")) {
+          setNavMenuOpen(false);
+        }
+      });
+    }
+
     if (els.exportSvgBtn) els.exportSvgBtn.addEventListener("click", exportSvg);
     if (els.exportPngBtn) els.exportPngBtn.addEventListener("click", exportPng);
     if (els.exportMmdBtn) els.exportMmdBtn.addEventListener("click", exportMermaid);
@@ -4320,6 +4356,12 @@
     if (els.copyPrMdBtn) els.copyPrMdBtn.addEventListener("click", copyPrMarkdown);
     if (els.copyImpactMdBtn) els.copyImpactMdBtn.addEventListener("click", copyImpactMarkdown);
     if (els.purgeCacheBtn) els.purgeCacheBtn.addEventListener("click", handlePurgeCache);
+    if (els.navPurgeCacheBtn) {
+      els.navPurgeCacheBtn.addEventListener("click", () => {
+        setNavMenuOpen(false);
+        handlePurgeCache();
+      });
+    }
     if (els.clearPrImpactBtn) {
       els.clearPrImpactBtn.addEventListener("click", () => clearPrImpact(true));
     }
@@ -4403,16 +4445,28 @@
       });
     }
 
-    document.addEventListener("click", (event) => {
-      if (
-        els.exportDropdown &&
-        !els.exportDropdown.hidden &&
-        !els.exportDropdown.contains(event.target) &&
-        event.target !== els.exportMenuBtn
-      ) {
-        setExportMenuOpen(false);
-      }
-    });
+    document.addEventListener(
+      "click",
+      (event) => {
+        if (
+          els.exportDropdown &&
+          !els.exportDropdown.hidden &&
+          !els.exportDropdown.contains(event.target) &&
+          !(els.exportMenuBtn && els.exportMenuBtn.contains(event.target))
+        ) {
+          setExportMenuOpen(false);
+        }
+        if (
+          els.navDropdown &&
+          !els.navDropdown.hidden &&
+          !els.navDropdown.contains(event.target) &&
+          !(els.navMenuBtn && els.navMenuBtn.contains(event.target))
+        ) {
+          setNavMenuOpen(false);
+        }
+      },
+      true
+    );
 
     document.addEventListener("keydown", (event) => {
       const target = event.target;
@@ -4431,6 +4485,7 @@
         }
       } else if (event.key === "Escape") {
         setExportMenuOpen(false);
+        setNavMenuOpen(false);
         hideInfoTooltip();
         if (els.symbolSearch && document.activeElement === els.symbolSearch) {
           els.symbolSearch.value = "";
@@ -4678,6 +4733,17 @@
         window.requestAnimationFrame(syncCanvasSize);
         window.setTimeout(syncCanvasSize, 180);
       });
+    }
+
+    const onNavMenuBreakpointChange = () => {
+      if (!navMenuMq.matches) {
+        setNavMenuOpen(false);
+      }
+    };
+    if (navMenuMq.addEventListener) {
+      navMenuMq.addEventListener("change", onNavMenuBreakpointChange);
+    } else if (navMenuMq.addListener) {
+      navMenuMq.addListener(onNavMenuBreakpointChange);
     }
   }
 

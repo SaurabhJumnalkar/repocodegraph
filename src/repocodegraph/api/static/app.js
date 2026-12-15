@@ -2103,6 +2103,7 @@
     const { nodes, edges } = buildVisibleGraphData();
     state.visibleNodes = nodes;
     state.visibleEdges = edges;
+    syncExportPngButton();
 
     const cx = state.width / 2;
     const cy = state.height / 2;
@@ -3873,7 +3874,13 @@
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function buildExportSvgDocument(extraBottomPad = 0) {
+  function getExportGraphBounds(options = 0) {
+    const opts =
+      typeof options === "number"
+        ? { extraBottomPad: options }
+        : options || {};
+    const { extraBottomPad = 0, pad = 20 } = opts;
+
     if (!els.graphSvg || !state.viewportGroup || state.visibleNodes.length === 0) {
       showToast("No visible graph to export.", true);
       return null;
@@ -3885,11 +3892,30 @@
       return null;
     }
 
-    const pad = 36;
     const vbX = Math.floor(bbox.x - pad);
     const vbY = Math.floor(bbox.y - pad);
     const vbW = Math.ceil(bbox.width + pad * 2);
     const vbH = Math.ceil(bbox.height + pad * 2 + extraBottomPad);
+    return { vbX, vbY, vbW, vbH };
+  }
+
+  function buildExportSvgDocument(options = 0) {
+    const opts =
+      typeof options === "number"
+        ? { extraBottomPad: options }
+        : options || {};
+    const {
+      extraBottomPad = 0,
+      transparentBg = false,
+      outputWidth = null,
+      outputHeight = null,
+      bounds: providedBounds = null,
+      containScale = 1,
+    } = opts;
+
+    const bounds = providedBounds || getExportGraphBounds(extraBottomPad);
+    if (!bounds) return null;
+    const { vbX, vbY, vbW, vbH } = bounds;
 
     const canvasBg = cssVar("--canvas-bg", "#FFFFFF");
     const textPrimary = cssVar("--text-primary", "#18181B");
@@ -3922,8 +3948,9 @@
     const clone = els.graphSvg.cloneNode(true);
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.setAttribute("viewBox", `${vbX} ${vbY} ${vbW} ${vbH}`);
-    clone.setAttribute("width", String(vbW));
-    clone.setAttribute("height", String(vbH));
+    clone.setAttribute("width", String(outputWidth || vbW));
+    clone.setAttribute("height", String(outputHeight || vbH));
+    clone.setAttribute("text-rendering", "geometricPrecision");
     clone.removeAttribute("class");
 
     clone.querySelectorAll("marker").forEach((marker) => {
@@ -4001,52 +4028,215 @@
           txt.remove();
           return;
         }
+        txt.setAttribute("opacity", "1");
+        if (txt.style.opacity) txt.style.opacity = "1";
         txt.setAttribute("fill", textPrimary);
+        txt.setAttribute("font-weight", "500");
         txt.setAttribute("stroke", canvasBg);
         txt.setAttribute("stroke-width", "3");
         txt.setAttribute("paint-order", "stroke");
         txt.setAttribute("stroke-linejoin", "round");
         txt.setAttribute("font-family", "Inter, -apple-system, BlinkMacSystemFont, sans-serif");
-        if (!txt.getAttribute("font-size") && !txt.style.fontSize) {
-          txt.setAttribute("font-size", "11px");
+        const rawFont = txt.getAttribute("font-size") || txt.style.fontSize || "11px";
+        const parsedSize = Number.parseFloat(rawFont);
+        const baseFontSize = Number.isFinite(parsedSize) && parsedSize > 0 ? parsedSize : 11;
+        let finalFontSize = baseFontSize;
+        if (containScale > 0 && containScale < 1 && baseFontSize * containScale < 8.5) {
+          finalFontSize = Math.min(baseFontSize * 1.5, 8.5 / containScale);
         }
+        txt.setAttribute("font-size", `${Number(finalFontSize.toFixed(2))}px`);
+        if (txt.style.fontSize) txt.style.fontSize = "";
       });
     });
 
-    const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    bgRect.setAttribute("x", String(vbX));
-    bgRect.setAttribute("y", String(vbY));
-    bgRect.setAttribute("width", String(vbW));
-    bgRect.setAttribute("height", String(vbH));
-    bgRect.setAttribute("fill", canvasBg);
-    clone.insertBefore(bgRect, clone.firstChild);
+    if (!transparentBg) {
+      const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      bgRect.setAttribute("x", String(vbX));
+      bgRect.setAttribute("y", String(vbY));
+      bgRect.setAttribute("width", String(vbW));
+      bgRect.setAttribute("height", String(vbH));
+      bgRect.setAttribute("fill", canvasBg);
+      clone.insertBefore(bgRect, clone.firstChild);
+    }
 
     const serializer = new XMLSerializer();
     const svgText = '<?xml version="1.0" encoding="UTF-8"?>\n' + serializer.serializeToString(clone);
     return { svgText, vbW, vbH, canvasBg, textMuted };
   }
 
-  function exportSvg() {
-    const doc = buildExportSvgDocument(0);
-    if (!doc) return;
-    triggerDownload(`${getExportPrefix()}.svg`, doc.svgText, "image/svg+xml;charset=utf-8");
-    setExportMenuOpen(false);
-    showToast("Downloaded SVG export.");
+  function syncExportPngButton() {
+    if (!els.exportPngBtn) return;
+    const hasGraph = state.visibleNodes.length > 0;
+    els.exportPngBtn.disabled = !hasGraph;
+    els.exportPngBtn.title = hasGraph
+      ? "Download a branded 1200x630 social share card PNG"
+      : "Analyze a repository first to export a PNG card";
   }
 
-  function exportPng() {
-    const doc = buildExportSvgDocument(24);
+  function getShareCardFilename() {
+    const ghOwnerRepo = parseOwnerRepoFromMeta();
+    const rawName = ghOwnerRepo
+      ? `${ghOwnerRepo.owner}-${ghOwnerRepo.repo}`
+      : String(state.meta?.repo_name || "").trim();
+    const safeName = rawName.replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "graph";
+    return `repocodegraph-${safeName}-card.png`;
+  }
+
+  function drawRoundedRectPath(ctx, x, y, w, h, r) {
+    const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + w - radius, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+    ctx.lineTo(x + w, y + h - radius);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    ctx.lineTo(x + radius, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+  }
+
+  function truncateCanvasText(ctx, text, maxWidth) {
+    const str = String(text || "");
+    if (maxWidth <= 0) return "";
+    if (ctx.measureText(str).width <= maxWidth) return str;
+    const ellipsis = "...";
+    let lo = 0;
+    let hi = str.length;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (ctx.measureText(str.slice(0, mid) + ellipsis).width <= maxWidth) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return lo > 0 ? str.slice(0, lo) + ellipsis : ellipsis;
+  }
+
+  function drawCardBrandMark(ctx, x, y, boxSize, accentColor, bgColor, isDark) {
+    ctx.save();
+    drawRoundedRectPath(ctx, x, y, boxSize, boxSize, 7);
+    ctx.fillStyle = isDark ? "rgba(99, 102, 241, 0.16)" : "rgba(79, 70, 229, 0.10)";
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = isDark ? "rgba(129, 140, 248, 0.36)" : "rgba(79, 70, 229, 0.24)";
+    ctx.stroke();
+
+    const iconSize = 20;
+    const offset = (boxSize - iconSize) / 2;
+    ctx.translate(x + offset, y + offset);
+
+    // 3-node triangle graph matching RepoCodeGraph topbar brand mark
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(7.2, 5.5);
+    ctx.lineTo(12.8, 5.5);
+    ctx.moveTo(6.2, 7.4);
+    ctx.lineTo(8.8, 12.6);
+    ctx.moveTo(13.8, 7.4);
+    ctx.lineTo(11.2, 12.6);
+    ctx.stroke();
+
+    const nodes = [
+      [5, 5.5],
+      [15, 5.5],
+      [10, 14.5],
+    ];
+    nodes.forEach(([cx, cy]) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2.25, 0, Math.PI * 2);
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = accentColor;
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function exportShareCard() {
+    const bounds = getExportGraphBounds({ extraBottomPad: 0, pad: 16 });
+    if (!bounds) {
+      setExportMenuOpen(false);
+      return;
+    }
+
+    const CARD_W = 1200;
+    const CARD_H = 630;
+    const exportScale = window.innerWidth <= 820 ? 3 : 4;
+    const FRAME_INSET = 10;
+    const FRAME_W = CARD_W - FRAME_INSET * 2;
+    const FRAME_H = CARD_H - FRAME_INSET * 2;
+    const FRAME_R = 12;
+    const HEADER_H = 54;
+    const FOOTER_H = 46;
+    const HEADER_BOTTOM = FRAME_INSET + HEADER_H;
+    const FOOTER_TOP = FRAME_INSET + FRAME_H - FOOTER_H;
+    const STAGE_H = FOOTER_TOP - HEADER_BOTTOM;
+    const STAGE_PAD_X = 16;
+    const STAGE_PAD_Y = 16;
+    const availW = FRAME_W - STAGE_PAD_X * 2;
+    const availH = STAGE_H - STAGE_PAD_Y * 2;
+
+    const fitScale = Math.min(availW / bounds.vbW, availH / bounds.vbH, 2.2);
+    const drawW = bounds.vbW * fitScale;
+    const drawH = bounds.vbH * fitScale;
+    const drawX = FRAME_INSET + (FRAME_W - drawW) / 2;
+    const drawY = HEADER_BOTTOM + (STAGE_H - drawH) / 2;
+    const physW = Math.max(1, Math.round(drawW * exportScale));
+    const physH = Math.max(1, Math.round(drawH * exportScale));
+    const physX = Math.round(drawX * exportScale);
+    const physY = Math.round(drawY * exportScale);
+
+    const doc = buildExportSvgDocument({
+      bounds,
+      transparentBg: true,
+      outputWidth: physW,
+      outputHeight: physH,
+      containScale: fitScale,
+    });
     if (!doc) return;
 
-    const scale = 2;
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(doc.vbW * scale));
-    canvas.height = Math.max(1, Math.round(doc.vbH * scale));
+    canvas.width = CARD_W * exportScale;
+    canvas.height = CARD_H * exportScale;
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       showToast("Canvas PNG export is unsupported in this browser.", true);
       return;
     }
+
+    const isDark = getTheme() === "dark";
+    const canvasBg = doc.canvasBg;
+    const chromeBg = cssVar("--chrome-bg", isDark ? "#16181D" : "#FAF9F6");
+    const surfaceBg = cssVar("--surface-bg", isDark ? "#1E2128" : "#FFFFFF");
+    const borderColor = cssVar("--border", isDark ? "#272A30" : "#E5E7EB");
+    const dotGridColor = cssVar("--dot-grid", isDark ? "#2E333D" : "#CBD5E1");
+    const textPrimary = cssVar("--text-primary", isDark ? "#F4F4F5" : "#18181B");
+    const textMuted = doc.textMuted;
+    const accentColor = cssVar("--accent", isDark ? "#6366F1" : "#4F46E5");
+
+    const ghOwnerRepo = parseOwnerRepoFromMeta();
+    const repoTitle = ghOwnerRepo
+      ? `${ghOwnerRepo.owner}/${ghOwnerRepo.repo}`
+      : String(state.meta?.repo_name || "").trim() || "Local Repository";
+    const nodeCount =
+      state.rawNodes.length || Number.parseInt(els.nodeCount?.textContent || "0", 10) || 0;
+    const edgeCount =
+      state.rawEdges.length || Number.parseInt(els.edgeCount?.textContent || "0", 10) || 0;
+
+    const hasCycleCount = Boolean(
+      state.health &&
+        (typeof state.health.summary?.circular_imports === "number" ||
+          Array.isArray(state.health.cycles))
+    );
+    const cycleCount = hasCycleCount
+      ? state.health.summary?.circular_imports ?? state.health.cycles.length
+      : null;
 
     const svgBlob = new Blob([doc.svgText], { type: "image/svg+xml;charset=utf-8" });
     const svgUrl = URL.createObjectURL(svgBlob);
@@ -4055,33 +4245,225 @@
     img.onload = () => {
       try {
         ctx.save();
-        ctx.scale(scale, scale);
-        ctx.fillStyle = doc.canvasBg;
-        ctx.fillRect(0, 0, doc.vbW, doc.vbH);
-        ctx.drawImage(img, 0, 0, doc.vbW, doc.vbH);
+        ctx.scale(exportScale, exportScale);
 
-        // Subtle RepoCodeGraph bottom-right watermark
-        ctx.font = '600 11px "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
+        // Outer canvas mat
+        ctx.fillStyle = chromeBg;
+        ctx.fillRect(0, 0, CARD_W, CARD_H);
+
+        // Inner card clipped to rounded frame
+        ctx.save();
+        drawRoundedRectPath(ctx, FRAME_INSET, FRAME_INSET, FRAME_W, FRAME_H, FRAME_R);
+        ctx.clip();
+
+        // Stage fill + dot grid
+        ctx.fillStyle = canvasBg;
+        ctx.fillRect(FRAME_INSET, FRAME_INSET, FRAME_W, FRAME_H);
+
+        ctx.save();
+        ctx.fillStyle = dotGridColor;
+        ctx.globalAlpha = isDark ? 0.65 : 0.72;
+        const gridStep = 20;
+        for (let gx = FRAME_INSET + 14; gx < FRAME_INSET + FRAME_W; gx += gridStep) {
+          for (let gy = HEADER_BOTTOM + 12; gy < FOOTER_TOP; gy += gridStep) {
+            ctx.beginPath();
+            ctx.arc(gx, gy, 1.15, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // Header bar background + hairline
+        ctx.fillStyle = chromeBg;
+        ctx.fillRect(FRAME_INSET, FRAME_INSET, FRAME_W, HEADER_BOTTOM - FRAME_INSET);
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(FRAME_INSET, HEADER_BOTTOM - 0.5);
+        ctx.lineTo(FRAME_INSET + FRAME_W, HEADER_BOTTOM - 0.5);
+        ctx.stroke();
+
+        // Footer bar background + hairline
+        ctx.fillStyle = chromeBg;
+        ctx.fillRect(FRAME_INSET, FOOTER_TOP, FRAME_W, FRAME_INSET + FRAME_H - FOOTER_TOP);
+        ctx.beginPath();
+        ctx.moveTo(FRAME_INSET, FOOTER_TOP + 0.5);
+        ctx.lineTo(FRAME_INSET + FRAME_W, FOOTER_TOP + 0.5);
+        ctx.stroke();
+
+        // Graph SVG drawn 1:1 at integer physical pixel coordinates (zero subpixel blur)
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.beginPath();
+        ctx.rect(
+          Math.round((FRAME_INSET + 1) * exportScale),
+          Math.round((HEADER_BOTTOM + 1) * exportScale),
+          Math.round((FRAME_W - 2) * exportScale),
+          Math.round((STAGE_H - 2) * exportScale)
+        );
+        ctx.clip();
+        ctx.drawImage(img, physX, physY, physW, physH);
+        ctx.restore();
+
+        // Header content
+        const headerCenterY = FRAME_INSET + (HEADER_BOTTOM - FRAME_INSET) / 2;
+        const leftPadX = FRAME_INSET + 20;
+        const rightPadX = FRAME_INSET + FRAME_W - 20;
+
+        drawCardBrandMark(ctx, leftPadX, headerCenterY - 14, 28, accentColor, chromeBg, isDark);
+
+        // Stat pills (laid out right-to-left)
+        const pills = [];
+        if (cycleCount !== null) {
+          const isZero = cycleCount === 0;
+          pills.push({
+            text: `${cycleCount} cycles`,
+            dotColor: isZero
+              ? isDark
+                ? "#34D399"
+                : "#10B981"
+              : isDark
+                ? "#FBBF24"
+                : "#D97706",
+            textColor: isZero
+              ? isDark
+                ? "#34D399"
+                : "#047857"
+              : isDark
+                ? "#FBBF24"
+                : "#B45309",
+            bg: isZero
+              ? isDark
+                ? "rgba(16, 185, 129, 0.16)"
+                : "rgba(16, 185, 129, 0.11)"
+              : isDark
+                ? "rgba(217, 119, 6, 0.18)"
+                : "rgba(217, 119, 6, 0.11)",
+            border: isZero
+              ? isDark
+                ? "rgba(52, 211, 153, 0.34)"
+                : "rgba(16, 185, 129, 0.30)"
+              : isDark
+                ? "rgba(251, 191, 36, 0.36)"
+                : "rgba(217, 119, 6, 0.30)",
+          });
+        }
+        pills.push({
+          text: `${edgeCount} edges`,
+          textColor: textPrimary,
+          bg: surfaceBg,
+          border: borderColor,
+        });
+        pills.push({
+          text: `${nodeCount} nodes`,
+          textColor: textPrimary,
+          bg: surfaceBg,
+          border: borderColor,
+        });
+
+        ctx.font = '500 12.5px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+        const pillH = 28;
+        const pillY = headerCenterY - pillH / 2;
+        let cursorX = rightPadX;
+
+        pills.forEach((pill) => {
+          const textW = ctx.measureText(pill.text).width;
+          const dotExtra = pill.dotColor ? 13 : 0;
+          const pillW = Math.ceil(textW + 24 + dotExtra);
+          const pillX = cursorX - pillW;
+
+          drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 999);
+          ctx.fillStyle = pill.bg;
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = pill.border;
+          ctx.stroke();
+
+          let textX = pillX + 12;
+          if (pill.dotColor) {
+            ctx.beginPath();
+            ctx.arc(pillX + 14, headerCenterY, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = pill.dotColor;
+            ctx.fill();
+            textX += dotExtra;
+          }
+
+          ctx.fillStyle = pill.textColor;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(pill.text, textX, headerCenterY + 0.5);
+
+          cursorX = pillX - 8;
+        });
+
+        // Repository title
+        const titleX = leftPadX + 42;
+        const maxTitleW = Math.max(80, cursorX - titleX - 16);
+        ctx.font = '600 17px "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = textPrimary;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(truncateCanvasText(ctx, repoTitle, maxTitleW), titleX, headerCenterY + 0.5);
+
+        // Footer content
+        const footerCenterY = FOOTER_TOP + (FRAME_INSET + FRAME_H - FOOTER_TOP) / 2;
+        const legendItems = [
+          { label: "File", color: cssVar("--node-file", "#4F46E5") },
+          { label: "Class", color: cssVar("--node-class", "#0D9488") },
+          { label: "Function", color: cssVar("--node-function", "#D97706") },
+          { label: "Test", color: cssVar("--node-test", "#10B981") },
+        ];
+
+        ctx.font = '500 12px "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
+        let legendX = leftPadX;
+        legendItems.forEach((item) => {
+          ctx.beginPath();
+          ctx.arc(legendX + 4, footerCenterY, 4, 0, Math.PI * 2);
+          ctx.fillStyle = item.color;
+          ctx.fill();
+
+          ctx.fillStyle = textMuted;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(item.label, legendX + 13, footerCenterY + 0.5);
+          legendX += 13 + ctx.measureText(item.label).width + 18;
+        });
+
+        // Footer watermark
+        const watermarkRaw = ghOwnerRepo
+          ? `repocodegraph.com/${ghOwnerRepo.owner}/${ghOwnerRepo.repo}`
+          : "repocodegraph.com";
+        ctx.font = '500 12.5px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+        const maxWatermarkW = Math.max(120, rightPadX - legendX - 16);
+        const watermarkText = truncateCanvasText(ctx, watermarkRaw, maxWatermarkW);
+        ctx.fillStyle = textMuted;
         ctx.textAlign = "right";
-        ctx.textBaseline = "bottom";
-        ctx.fillStyle = doc.textMuted;
-        ctx.globalAlpha = 0.72;
-        ctx.fillText("RepoCodeGraph", doc.vbW - 14, doc.vbH - 10);
+        ctx.textBaseline = "middle";
+        ctx.fillText(watermarkText, rightPadX, footerCenterY + 0.5);
+
+        ctx.restore(); // end inner frame clip
+
+        // Crisp 1px rounded inner frame border
+        drawRoundedRectPath(ctx, FRAME_INSET + 0.5, FRAME_INSET + 0.5, FRAME_W - 1, FRAME_H - 1, FRAME_R);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = borderColor;
+        ctx.stroke();
+
         ctx.restore();
 
         canvas.toBlob((pngBlob) => {
           URL.revokeObjectURL(svgUrl);
           if (!pngBlob) {
-            showToast("Failed to encode PNG export.", true);
+            showToast("Failed to encode Share Card PNG.", true);
             return;
           }
-          triggerDownload("repocodegraph-graph.png", pngBlob, "image/png");
+          triggerDownload(getShareCardFilename(), pngBlob, "image/png");
           setExportMenuOpen(false);
-          showToast("Downloaded PNG export.");
+          showToast("Downloaded Share Card PNG!");
         }, "image/png");
       } catch (_err) {
         URL.revokeObjectURL(svgUrl);
-        showToast("Failed to render PNG export.", true);
+        showToast("Failed to render Share Card PNG.", true);
       }
     };
 
@@ -4091,6 +4473,14 @@
     };
 
     img.src = svgUrl;
+  }
+
+  function exportSvg() {
+    const doc = buildExportSvgDocument(0);
+    if (!doc) return;
+    triggerDownload(`${getExportPrefix()}.svg`, doc.svgText, "image/svg+xml;charset=utf-8");
+    setExportMenuOpen(false);
+    showToast("Downloaded SVG export.");
   }
 
   function exportMermaid() {
@@ -4403,11 +4793,12 @@
     }
 
     if (els.exportSvgBtn) els.exportSvgBtn.addEventListener("click", exportSvg);
-    if (els.exportPngBtn) els.exportPngBtn.addEventListener("click", exportPng);
+    if (els.exportPngBtn) els.exportPngBtn.addEventListener("click", exportShareCard);
     if (els.exportMmdBtn) els.exportMmdBtn.addEventListener("click", exportMermaid);
     if (els.copyShareBtn) els.copyShareBtn.addEventListener("click", copyShareLink);
     if (els.copyBadgeBtn) els.copyBadgeBtn.addEventListener("click", copyReadmeBadge);
     syncCopyBadgeButton();
+    syncExportPngButton();
     if (els.copyPrMdBtn) els.copyPrMdBtn.addEventListener("click", copyPrMarkdown);
     if (els.copyImpactMdBtn) els.copyImpactMdBtn.addEventListener("click", copyImpactMarkdown);
     if (els.purgeCacheBtn) els.purgeCacheBtn.addEventListener("click", handlePurgeCache);

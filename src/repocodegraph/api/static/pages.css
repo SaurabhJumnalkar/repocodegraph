@@ -565,7 +565,25 @@ pre code {
 
 @media (max-width: 640px) {
   .site-header-inner {
-    padding: 0 12px;
+    min-height: 52px;
+    height: auto;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .brand {
+    font-size: 13.5px;
+    gap: 6px;
+  }
+
+  .site-nav {
+    gap: 2px;
+    flex-wrap: nowrap;
+  }
+
+  .nav-link {
+    padding: 0 7px;
+    font-size: 12.5px;
   }
 
   .page-main {

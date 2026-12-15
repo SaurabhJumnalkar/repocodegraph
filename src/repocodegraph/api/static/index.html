@@ -203,6 +203,48 @@
         </svg>
       </button>
 
+      <div class="menu-anchor mobile-nav-menu-wrap">
+        <button
+          id="nav-menu-btn"
+          class="icon-btn"
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="nav-dropdown"
+          aria-label="Open navigation menu"
+          title="Navigation menu"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 4H13.5M2.5 8H13.5M2.5 12H13.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+          </svg>
+        </button>
+        <div id="nav-dropdown" class="dropdown-menu" role="menu" hidden>
+          <a href="/docs" class="dropdown-item" role="menuitem">Docs</a>
+          <a href="/guides" class="dropdown-item" role="menuitem">Guides</a>
+          <a href="/faq" class="dropdown-item" role="menuitem">Q&amp;A</a>
+          <div class="dropdown-divider" role="separator"></div>
+          <a
+            href="https://github.com/SaurabhJumnalkar/repocodegraph#local-cli"
+            class="dropdown-item"
+            role="menuitem"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Local CLI &amp; GitHub &#8599;
+          </a>
+          <div id="nav-purge-divider" class="dropdown-divider" role="separator" hidden></div>
+          <button
+            id="nav-purge-cache-btn"
+            class="dropdown-item"
+            type="button"
+            role="menuitem"
+            hidden
+          >
+            Purge cache
+          </button>
+        </div>
+      </div>
+
       <button
         id="toggle-right-drawer"
         class="icon-btn"

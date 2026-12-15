@@ -5,6 +5,7 @@
 **Deterministic Multi-Language Codebase Graph, Blast Radius, Grounded GraphRAG & MCP Intelligence**
 
 [![PyPI version](https://img.shields.io/pypi/v/repocodegraph?color=3776AB&logo=pypi&logoColor=white)](https://pypi.org/project/repocodegraph/)
+[![RepoCodeGraph](https://repocodegraph.com/badge/SaurabhJumnalkar/repocodegraph.svg)](https://repocodegraph.com/SaurabhJumnalkar/repocodegraph)
 [![CI](https://github.com/SaurabhJumnalkar/repocodegraph/actions/workflows/ci.yml/badge.svg)](https://github.com/SaurabhJumnalkar/repocodegraph/actions/workflows/ci.yml)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Languages](https://img.shields.io/badge/Languages-Python%20%7C%20JS%2FTS%20%7C%20Java%20%7C%20Go%20%7C%20Rust-0D9488)](#core-capabilities)

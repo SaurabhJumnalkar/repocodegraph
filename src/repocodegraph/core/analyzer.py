@@ -151,6 +151,10 @@ class GraphAnalyzer:
             hops=len(node_path) - 1,
         )
 
+    def count_circular_imports(self) -> int:
+        """Return the number of detected file-level circular import cycles."""
+        return len(self._find_circular_imports())
+
     def analyze_health(
         self,
         complexity_threshold: int = 10,

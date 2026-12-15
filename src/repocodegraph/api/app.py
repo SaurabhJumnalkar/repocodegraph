@@ -23,6 +23,16 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from repocodegraph.api.badges import (
+    BADGE_CACHE_CONTROL,
+    BADGE_GENERIC_VALUE,
+    BADGE_LABEL,
+    COLOR_CTA,
+    COLOR_LABEL,
+    build_repo_badge_svg,
+    render_badge_svg,
+    validate_badge_segment,
+)
 from repocodegraph.api.rate_limit import (
     SlidingWindowRateLimiter,
     enforce_rate_limit,
@@ -108,6 +118,8 @@ RESERVED_URL_PREFIXES = frozenset(
         "robots.txt",
         "sitemap.xml",
         "llms.txt",
+        "badge",
+        "badge.svg",
     }
 )
 MCP_MAX_BODY_BYTES = 64 * 1024
@@ -856,6 +868,50 @@ def create_app(
     @application.api_route("/favicon.ico", methods=["GET", "HEAD"], include_in_schema=False)
     def serve_favicon() -> FileResponse:
         return FileResponse(FAVICON_SVG, media_type="image/svg+xml")
+
+    @application.api_route("/badge.svg", methods=["GET", "HEAD"], include_in_schema=False)
+    def serve_generic_badge() -> Response:
+        svg = render_badge_svg(
+            BADGE_LABEL,
+            BADGE_GENERIC_VALUE,
+            label_color=COLOR_LABEL,
+            value_color=COLOR_CTA,
+        )
+        return Response(
+            content=svg,
+            media_type="image/svg+xml; charset=utf-8",
+            headers={
+                "Cache-Control": BADGE_CACHE_CONTROL,
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
+    @application.api_route(
+        "/badge/{owner}/{repo}.svg",
+        methods=["GET", "HEAD"],
+        include_in_schema=False,
+    )
+    def serve_repo_badge(
+        owner: str,
+        repo: str,
+        request: Request,
+        style: Annotated[str | None, Query()] = None,
+    ) -> Response:
+        if not validate_badge_segment(owner) or not validate_badge_segment(repo):
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid GitHub owner or repository name.",
+            )
+        cache: SnapshotCache = request.app.state.snapshot_cache
+        svg = build_repo_badge_svg(cache, owner, repo, style=style)
+        return Response(
+            content=svg,
+            media_type="image/svg+xml; charset=utf-8",
+            headers={
+                "Cache-Control": BADGE_CACHE_CONTROL,
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
 
     @application.get("/api/healthz", response_model=HealthzResponse)
     def api_healthz(request: Request) -> HealthzResponse:

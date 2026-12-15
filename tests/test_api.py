@@ -78,6 +78,34 @@ def test_static_ui_shell_routes(tmp_path: Path) -> None:
     assert "clearSelection" in js_res.text
 
 
+def test_share_card_export_ui_contract() -> None:
+    static_dir = Path(__file__).resolve().parent.parent / "src" / "repocodegraph" / "api" / "static"
+    html = (static_dir / "index.html").read_text(encoding="utf-8")
+    js = (static_dir / "app.js").read_text(encoding="utf-8")
+
+    expected_btn = (
+        '<button id="export-png-btn" class="dropdown-item" '
+        'type="button" role="menuitem">Export PNG</button>'
+    )
+    assert expected_btn in html
+
+    dropdown_start = html.index('id="export-dropdown"')
+    dropdown_end = html.index("</div>", dropdown_start)
+    dropdown_html = html[dropdown_start:dropdown_end]
+    assert 'id="download-card-btn"' not in dropdown_html
+    assert dropdown_html.count("PNG") == 1
+
+    assert 'exportPngBtn: document.getElementById("export-png-btn")' in js
+    assert "function exportShareCard()" in js
+    assert 'els.exportPngBtn.addEventListener("click", exportShareCard)' in js
+    assert "syncExportPngButton()" in js
+    assert 'text-rendering", "geometricPrecision"' in js
+    assert "ctx.setTransform(1, 0, 0, 1, 0, 0)" in js
+    assert "Downloaded Share Card PNG!" in js
+    assert "repocodegraph-" in js
+    assert "-card.png" in js
+
+
 def test_empty_database_endpoints(tmp_path: Path) -> None:
     client, _ = _make_client(tmp_path)
 

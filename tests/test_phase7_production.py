@@ -591,7 +591,14 @@ def test_frontend_snapshot_pinning_showcase_and_deploy_invariants(tmp_path: Path
     assert "/static/app.js?v=17" in html
     assert "cdn.jsdelivr.net" not in html
     assert "<script>" not in html
-    assert 'id="export-png-btn"' in html
+    assert (
+        '<button id="export-png-btn" class="dropdown-item" '
+        'type="button" role="menuitem">Export PNG</button>'
+    ) in html
+    assert 'id="download-card-btn"' not in html
+    dropdown_start = html.index('id="export-dropdown"')
+    dropdown_end = html.index("</div>", dropdown_start)
+    assert html[dropdown_start:dropdown_end].count("PNG") == 1
     assert 'id="copy-pr-md-btn"' in html
     assert 'id="copy-impact-md-btn"' in html
 
@@ -619,8 +626,12 @@ def test_frontend_snapshot_pinning_showcase_and_deploy_invariants(tmp_path: Path
     assert "velocityDecay(0.58).alphaDecay(0.04).alphaMin(0.0025)" in js
     assert "easeCubicOut" in js
     assert "formatDocstring" in js
-    assert "exportPng" in js
-    assert "repocodegraph-graph.png" in js
+    assert "exportShareCard" in js
+    assert 'els.exportPngBtn.addEventListener("click", exportShareCard)' in js
+    assert "syncExportPngButton" in js
+    assert 'text-rendering", "geometricPrecision"' in js
+    assert "ctx.setTransform(1, 0, 0, 1, 0, 0)" in js
+    assert "Downloaded Share Card PNG!" in js
     assert "copyPrMarkdown" in js
     assert "copyImpactMarkdown" in js
 

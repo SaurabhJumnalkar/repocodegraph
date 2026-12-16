@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -13,6 +14,14 @@ import httpx
 import typer
 
 from repocodegraph import __version__
+from repocodegraph.ci.github_action import (
+    GitHubCommentError,
+    LocalGitError,
+    analyze_local_pr_impact,
+    format_pr_impact_markdown,
+    upsert_pr_comment,
+    write_step_summary,
+)
 from repocodegraph.config import (
     Settings,
     get_settings,
@@ -411,6 +420,185 @@ def mcp_command(
         }
 
     run_stdio_server(db_path=db_path, reindex_fn=_reindex)
+
+
+def _auto_detect_base_ref(repo_path: Path) -> str:
+    """Resolve a sensible default git base ref when `--base-ref` is omitted."""
+    import subprocess
+
+    for candidate in ("origin/main", "origin/master", "main", "master", "HEAD~1"):
+        proc = subprocess.run(
+            ["git", "-C", str(repo_path), "rev-parse", "--verify", f"{candidate}^{{commit}}"],
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode == 0:
+            return candidate
+    return "HEAD~1"
+
+
+@app.command("pr-comment")
+def pr_comment_command(
+    repo_path: Annotated[
+        Path,
+        typer.Option("--repo-path", help="Local git repository checkout path."),
+    ] = Path("."),
+    base_ref: Annotated[
+        str | None,
+        typer.Option("--base-ref", help="Base git ref or commit SHA for PR diff comparison."),
+    ] = None,
+    head_ref: Annotated[
+        str,
+        typer.Option("--head-ref", help="Head git ref or commit SHA (default HEAD)."),
+    ] = "HEAD",
+    max_depth: Annotated[
+        int,
+        typer.Option("--max-depth", help="Maximum upstream blast-radius traversal depth."),
+    ] = 3,
+    include_mermaid: Annotated[
+        bool,
+        typer.Option(
+            "--include-mermaid/--no-mermaid",
+            help="Include a compact Mermaid blast-radius subgraph.",
+        ),
+    ] = True,
+    repo: Annotated[
+        str | None,
+        typer.Option("--repo", help="GitHub repository slug (owner/name)."),
+    ] = None,
+    pr_number: Annotated[
+        int | None,
+        typer.Option("--pr-number", help="GitHub Pull Request number."),
+    ] = None,
+    private: Annotated[
+        bool,
+        typer.Option(
+            "--private",
+            help="Mark repository as private (omits repocodegraph.com deep links).",
+        ),
+    ] = False,
+    post_comment: Annotated[
+        bool,
+        typer.Option(
+            "--post-comment",
+            help="Post or update the PR comment via GitHub REST API using GITHUB_TOKEN.",
+        ),
+    ] = False,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Optional file path to write the Markdown report."),
+    ] = None,
+) -> None:
+    """Generate deterministic PR impact Markdown locally and optionally upsert a PR comment."""
+    settings = get_settings()
+    target_dir = repo_path.resolve()
+    if not target_dir.is_dir():
+        typer.secho(
+            f"Warning: repository directory not found: {repo_path}",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
+        return
+
+    resolved_repo = (
+        repo or os.getenv("RCG_REPO") or os.getenv("GITHUB_REPOSITORY") or ""
+    ).strip()
+    resolved_pr = pr_number
+    if resolved_pr is None:
+        raw_pr = os.getenv("RCG_PR_NUMBER", "").strip()
+        if raw_pr.isdigit():
+            resolved_pr = int(raw_pr)
+
+    is_private = private or (
+        os.getenv("RCG_IS_PRIVATE", "").strip().lower() in {"1", "true", "yes"}
+    )
+
+    resolved_base = (base_ref or os.getenv("RCG_BASE_REF") or "").strip()
+    if not resolved_base:
+        resolved_base = _auto_detect_base_ref(target_dir)
+
+    owner = ""
+    repo_name = ""
+    if "/" in resolved_repo:
+        owner, repo_name = resolved_repo.split("/", 1)
+
+    try:
+        analysis = analyze_local_pr_impact(
+            target_dir,
+            base_ref=resolved_base,
+            head_ref=head_ref,
+            max_depth=max(1, max_depth),
+            owner=owner,
+            repo=repo_name,
+            pr_number=resolved_pr or 0,
+            max_files=settings.max_py_files,
+        )
+    except (LocalGitError, ValueError, OSError) as exc:
+        typer.secho(f"Warning: PR impact analysis skipped: {exc}", fg=typer.colors.YELLOW, err=True)
+        return
+
+    markdown = format_pr_impact_markdown(
+        analysis.result,
+        include_mermaid=include_mermaid,
+        repo_full_name=resolved_repo or None,
+        pr_number=resolved_pr,
+        is_private=is_private,
+        diff_context=analysis.diff_context,
+    )
+
+    write_step_summary(markdown)
+
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(markdown, encoding="utf-8")
+        typer.echo(f"Wrote PR impact report to {output}")
+    else:
+        typer.echo(markdown, nl=False)
+
+    if not post_comment:
+        return
+
+    token = (os.getenv("GITHUB_TOKEN") or os.getenv("REPOCODEGRAPH_GITHUB_TOKEN") or "").strip()
+    if not token:
+        typer.secho(
+            "Warning: --post-comment set, but GITHUB_TOKEN is not set. Skipping PR comment.",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
+        return
+    if not resolved_repo or not resolved_pr or resolved_pr < 1:
+        typer.secho(
+            "Warning: --post-comment requires --repo (owner/name) and --pr-number >= 1. "
+            "Skipping PR comment.",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
+        return
+
+    try:
+        res = upsert_pr_comment(
+            repo_full_name=resolved_repo,
+            pr_number=resolved_pr,
+            body=markdown,
+            token=token,
+            step_summary_path="",
+        )
+    except (GitHubCommentError, ValueError) as exc:
+        typer.secho(
+            f"Warning: failed to post PR comment: {exc}",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
+        return
+
+    if res.action == "skipped_forbidden":
+        typer.secho(f"Warning: {res.message}", fg=typer.colors.YELLOW, err=True)
+    else:
+        typer.echo(
+            f"PR comment {res.action} on {resolved_repo}#{resolved_pr} "
+            f"(comment_id={res.comment_id})",
+            err=True,
+        )
 
 
 if __name__ == "__main__":

@@ -157,7 +157,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: SaurabhJumnalkar/repocodegraph@v0.1.0
+      - uses: SaurabhJumnalkar/repocodegraph@v0.2.0
 ```
 
 ---

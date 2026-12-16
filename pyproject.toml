@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "repocodegraph"
-version = "0.1.0"
+version = "0.2.0"
 description = "Deterministic multi-language codebase dependency graph, health X-Ray, and GraphRAG for Python, JS/TS, Java, Go, and Rust."
 readme = "README.md"
 license = "MIT"

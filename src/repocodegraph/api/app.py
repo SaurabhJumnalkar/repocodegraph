@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from repocodegraph import __version__
 from repocodegraph.api.badges import (
     BADGE_CACHE_CONTROL,
     BADGE_GENERIC_VALUE,
@@ -652,7 +653,7 @@ def create_app(
     application = FastAPI(
         title="RepoCodeGraph",
         description="Deterministic codebase dependency graph and intelligence API.",
-        version="0.1.0",
+        version=__version__,
         docs_url="/api/docs",
         redoc_url="/api/redoc",
     )

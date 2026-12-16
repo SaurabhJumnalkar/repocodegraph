@@ -170,3 +170,10 @@ def test_guides_faq_and_csp_invariants(tmp_path: Path) -> None:
     assert "max-age=300" in (client.get("/robots.txt").headers.get("cache-control") or "")
     assert "max-age=300" in (client.get("/sitemap.xml").headers.get("cache-control") or "")
     assert "max-age=300" in (client.get("/llms.txt").headers.get("cache-control") or "")
+
+    # Web guides and CLI docs include GitHub Action PR Bot & pr-comment documentation
+    blast_guide_html = client.get("/guides/blast-radius-analysis").text
+    assert "SaurabhJumnalkar/repocodegraph@v0.2.0" in blast_guide_html
+    assert "docs/github-action.md" in blast_guide_html
+    cli_docs_html = client.get("/docs/cli-and-configuration").text
+    assert "pr-comment" in cli_docs_html

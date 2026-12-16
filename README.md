@@ -64,7 +64,9 @@
   - **Rust** (`tree-sitter`): `Cargo.toml` crate resolution, structs/enums/traits, `impl Trait for Struct`, `mod`/`use crate::`/`super::`/`self::`, `?` complexity, `#[test]`/`#[cfg(test)]`/`tests/*.rs` detection.
 - **Interactive D3 Graph Canvas:** Smooth force layout with **Large-Graph Auto-Guard** (auto-enables *Hide tests* above 250 nodes and *Architecture View* above 350 nodes), **Selective Focus Reveal** (`pinnedNodeIds`), folder clustering, click-an-edge `file:line` source proof popovers, and Light/Dark themes.
 - **Change-Impact & Health X-Ray:** Upstream **Blast Radius**, **Affected Tests**, shortest directed **Trace Path (`A -> B`)**, **GitHub PR Impact Analysis** (`/pull/<id>`), and **Health X-Ray** (circular imports, hub files, cyclomatic complexity hotspots, framework-aware dead-code candidates).
-- **Exports & Sharing:** Download **2x High-DPI PNG** (`repocodegraph-graph.png`), **SVG**, **Mermaid (`.mmd`)**, **Share Links**, or copy GitHub-ready **PR Impact Markdown** and **Blast Radius Markdown** reports in one click.
+- **GitHub Action PR Impact Bot:** Self-updating PR comments with AST blast radius, deleted-symbol caller warnings, affected tests, and compact Mermaid diagrams—100% local in your runner (`$0` LLM cost). See [docs/github-action.md](docs/github-action.md).
+- **Branded PNG Share Cards & Exports:** Download branded **1200×630 PNG Share Cards**, **SVG**, **Mermaid (`.mmd`)**, **Share Links**, or one-click **PR Impact Markdown** and **Blast Radius Markdown** reports.
+- **Dynamic README Badges:** Embed live SVG architecture badges (`/badge/{owner}/{repo}.svg`) displaying indexed node counts and circular-import health directly in repository READMEs.
 - **Grounded GraphRAG (BYOK):** Ask architecture questions over bounded *k*-hop subgraphs with deterministic symbol & `file:line` citation verification using Gemini, Groq, OpenRouter, OpenAI, or local Ollama. See [docs/GRAPHRAG.md](docs/GRAPHRAG.md).
 - **Zero-Dependency MCP Server:** Built-in JSON-RPC 2.0 server (`2025-03-26` / `2024-11-05`) exposing `repo_overview`, `search_symbols`, `symbol_context`, `blast_radius`, `trace_path`, `health_xray`, and local-only `reindex_repo`. See [docs/MCP.md](docs/MCP.md).
 
@@ -160,6 +162,8 @@ jobs:
       - uses: SaurabhJumnalkar/repocodegraph@v0.2.0
 ```
 
+See [docs/github-action.md](docs/github-action.md) for all action inputs, private-repo & fork-PR privacy guarantees, local `rcg pr-comment` CLI previews, and troubleshooting.
+
 ---
 
 ## Quick MCP Setup
@@ -220,6 +224,7 @@ All `REPOCODEGRAPH_*` variables transparently fall back to legacy `REPOGRAPH_*` 
 ## Documentation
 
 - [Architecture & Concurrency](docs/ARCHITECTURE.md) — 5-language parsing pipeline, SQLite WAL schema, `SnapshotCache` leases, rate limiting, and frontend auto-guard.
+- [GitHub Action PR Impact Bot](docs/github-action.md) — Automated PR blast-radius comments, action inputs, privacy/fork guarantees, and `rcg pr-comment` CLI usage.
 - [MCP Server Guide](docs/MCP.md) — Claude Code, Cursor, and Gemini CLI setup for local `stdio` and remote HTTP demo + tool schemas.
 - [Grounded GraphRAG Guide](docs/GRAPHRAG.md) — *k*-hop retrieval, citation verification, BYOK providers, SSRF protection, and example prompts.
 - [Deployment Guide](docs/DEPLOYMENT.md) — Railway Free, Render Free, Docker Compose + Caddy, and production checklist.

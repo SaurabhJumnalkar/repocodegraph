@@ -1,5 +1,5 @@
 name: "RepoCodeGraph PR Impact"
-description: "Deterministic AST blast-radius, affected tests, and architecture impact comments on every Pull Request — 100% local in your runner."
+description: "AST blast-radius, affected tests, and architecture impact comments on PRs - 100% local in your runner."
 branding:
   icon: "git-branch"
   color: "purple"

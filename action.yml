@@ -1,0 +1,100 @@
+name: "RepoCodeGraph PR Impact"
+description: "Deterministic AST blast-radius, affected tests, and architecture impact comments on every Pull Request — 100% local in your runner."
+branding:
+  icon: "git-branch"
+  color: "purple"
+
+inputs:
+  github-token:
+    description: "GitHub token used to post or update the PR impact comment."
+    required: false
+    default: ${{ github.token }}
+  base-ref:
+    description: "Base git ref or commit SHA to diff against (defaults to PR base SHA)."
+    required: false
+    default: ""
+  max-depth:
+    description: "Maximum upstream blast-radius traversal depth."
+    required: false
+    default: "3"
+  include-mermaid:
+    description: "Include a compact Mermaid blast-radius diagram in the PR comment."
+    required: false
+    default: "true"
+  post-comment:
+    description: "Post or update the Pull Request comment (always writes to Step Summary)."
+    required: false
+    default: "true"
+  python-version:
+    description: "Python version to use (>=3.12 required by repocodegraph)."
+    required: false
+    default: "3.12"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install RepoCodeGraph
+      shell: bash
+      env:
+        GITHUB_ACTION_PATH: ${{ github.action_path }}
+      run: |
+        python -m pip install --quiet --no-cache-dir "${GITHUB_ACTION_PATH}"
+
+    - name: Run RepoCodeGraph PR Impact Analysis
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        RCG_BASE_REF: ${{ inputs.base-ref || github.event.pull_request.base.sha || (github.base_ref && format('origin/{0}', github.base_ref)) || '' }}
+        RCG_PR_BASE_BRANCH: ${{ github.base_ref }}
+        RCG_PR_NUMBER: ${{ github.event.pull_request.number }}
+        RCG_REPO: ${{ github.repository }}
+        RCG_IS_PRIVATE: ${{ github.event.repository.private }}
+        RCG_MAX_DEPTH: ${{ inputs.max-depth }}
+        RCG_INCLUDE_MERMAID: ${{ inputs.include-mermaid }}
+        RCG_POST_COMMENT: ${{ inputs.post-comment }}
+      run: |
+        set -euo pipefail
+
+        if [ -n "${RCG_BASE_REF}" ]; then
+          if ! git cat-file -e "${RCG_BASE_REF}^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "${RCG_BASE_REF}" 2>/dev/null || true
+          fi
+          if ! git cat-file -e "${RCG_BASE_REF}^{commit}" 2>/dev/null && [ -n "${RCG_PR_BASE_BRANCH}" ]; then
+            git fetch --no-tags --depth=1 origin "${RCG_PR_BASE_BRANCH}" 2>/dev/null || true
+            if git rev-parse --verify "origin/${RCG_PR_BASE_BRANCH}^{commit}" >/dev/null 2>&1; then
+              RCG_BASE_REF="origin/${RCG_PR_BASE_BRANCH}"
+            fi
+          fi
+          if ! git cat-file -e "${RCG_BASE_REF}^{commit}" 2>/dev/null; then
+            echo "::warning::Base ref '${RCG_BASE_REF}' is unavailable locally (shallow clone). Set 'fetch-depth: 0' on actions/checkout@v4 for full PR diff and base-graph comparison."
+          fi
+        fi
+
+        ARGS=(--repo-path . --max-depth "${RCG_MAX_DEPTH:-3}")
+        if [ -n "${RCG_BASE_REF}" ]; then
+          ARGS+=(--base-ref "${RCG_BASE_REF}")
+        fi
+        if [ -n "${RCG_REPO}" ]; then
+          ARGS+=(--repo "${RCG_REPO}")
+        fi
+        if [ -n "${RCG_PR_NUMBER}" ]; then
+          ARGS+=(--pr-number "${RCG_PR_NUMBER}")
+        fi
+        if [ "${RCG_IS_PRIVATE}" = "true" ]; then
+          ARGS+=(--private)
+        fi
+        if [ "${RCG_INCLUDE_MERMAID}" = "false" ]; then
+          ARGS+=(--no-mermaid)
+        else
+          ARGS+=(--include-mermaid)
+        fi
+        if [ "${RCG_POST_COMMENT}" = "true" ]; then
+          ARGS+=(--post-comment)
+        fi
+
+        rcg pr-comment "${ARGS[@]}"

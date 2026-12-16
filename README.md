@@ -140,6 +140,28 @@ rcg --version
 
 ---
 
+## GitHub Action (Automated PR Impact)
+
+Get deterministic AST blast-radius reports, affected tests, deleted-symbol caller warnings, and a compact Mermaid graph on every Pull Request—**100% local in your runner** (zero source code ever leaves GitHub, read-only `contents: read`, advisory & non-blocking):
+
+```yaml
+name: PR Impact
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  pr-impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: SaurabhJumnalkar/repocodegraph@v0.1.0
+```
+
+---
+
 ## Quick MCP Setup
 
 Connect **Claude Code**, **Cursor**, or **Gemini CLI** to your local repository via `stdio` (replace `"command": "repocodegraph"` with `"command": "python", "args": ["-m", "repocodegraph", "mcp", "."]` on Windows if needed):

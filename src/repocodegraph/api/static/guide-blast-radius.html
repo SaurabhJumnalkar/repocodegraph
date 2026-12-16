@@ -125,6 +125,27 @@
         In the Inspector drawer, click <strong>Copy Impact Markdown</strong> (or <strong>Copy PR Markdown</strong> for pull requests) to generate a formatted Markdown summary ready to paste into a GitHub PR description or review comment.
       </p>
 
+      <h2>Automated PR Impact via GitHub Action</h2>
+      <p>
+        Run the same deterministic blast-radius, deleted-symbol caller check, affected-test list, and Mermaid diagram automatically on every Pull Request using <code>SaurabhJumnalkar/repocodegraph@v0.2.0</code>—100% locally inside your GitHub Actions runner with zero source code leaving GitHub:
+      </p>
+      <pre><code>name: PR Impact
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  pr-impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: SaurabhJumnalkar/repocodegraph@v0.2.0</code></pre>
+      <p>
+        See the <a href="https://github.com/SaurabhJumnalkar/repocodegraph/blob/master/docs/github-action.md" target="_blank" rel="noopener noreferrer">GitHub Action PR Impact Bot documentation</a> for all inputs, private-repo and forked-PR behavior, and local <code>rcg pr-comment</code> previews.
+      </p>
+
       <div class="cta-row">
         <a href="/" class="btn-primary">Analyze a Repo or PR</a>
         <a href="/guides/codebase-health-xray" class="btn-secondary">Next: Health X-Ray &rarr;</a>
